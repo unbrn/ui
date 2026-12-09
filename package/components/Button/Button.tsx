@@ -159,6 +159,8 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
     opacity: 0,
   });
   const [activeAccentVars, setActiveAccentVars] = useState<React.CSSProperties>({});
+  const [canAnimateIndicator, setCanAnimateIndicator] = useState(false);
+  const hasInitializedRef = useRef(false);
 
   const startXRef = useRef(0);
   const startLeftRef = useRef(0);
@@ -199,8 +201,17 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
     updateIndicator();
 
+    let rafId: number | null = null;
+    if (!hasInitializedRef.current) {
+      hasInitializedRef.current = true;
+      rafId = requestAnimationFrame(() => {
+        setCanAnimateIndicator(true);
+      });
+    }
+
     window.addEventListener('resize', updateIndicator);
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', updateIndicator);
     };
   }, [children, tabs, accentColor]);
@@ -376,6 +387,7 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
   const currentIndicatorStyle: React.CSSProperties = {
     ...indicatorStyle,
     ...(dragLeft !== null ? { left: `${dragLeft}px` } : {}),
+    ...(!canAnimateIndicator ? { transition: 'none' } : {}),
     ...activeAccentVars,
   };
 

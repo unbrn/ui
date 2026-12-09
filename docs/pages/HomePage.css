@@ -2,8 +2,8 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  height: var(--full-vh, 100vh);
+  height: var(--full-dvh, 100dvh);
   display: flex;
   justify-content: center;
   align-items: center;
