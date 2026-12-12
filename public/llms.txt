@@ -1,11 +1,63 @@
-# Unbrn UI (also known as "unbrn ui", "ui.unbrn.tech")
+# Unbrn UI
 
-Unbrn UI is a premium, minimalist React component library crafted with precision. Built with vanilla CSS for maximum speed and style flexibility, it provides clean, beautifully-designed, and highly-customizable UI components right out of the box. Used for building stunning web experiences.
+> Minimalist React UI component library crafted with precision (`@unbrn/ui`). Built with pure vanilla CSS, CSS custom properties, light/dark theme support, and tree-shakable subpath exports for React 18/19 and Next.js.
 
-## Links
+## Installation & Setup
 
-- [Documentation](https://ui.unbrn.tech/docs/quick-start)
-- [Components](https://ui.unbrn.tech/docs/components)
-- [Backgrounds](https://ui.unbrn.tech/docs/backgrounds)
-- [Changelog](https://ui.unbrn.tech/docs/changelog)
-- [GitHub](https://github.com/unbrn/ui)
+Install the npm package:
+
+```bash
+npm install @unbrn/ui
+```
+
+Import the stylesheet once at your application root and import components individually for optimal tree-shaking:
+
+```tsx
+import "@unbrn/ui/styles.css";
+import { Button } from "@unbrn/ui/Button";
+import { Accordion } from "@unbrn/ui/Accordion";
+```
+
+## Documentation
+
+- [Quick Start](https://ui.unbrn.tech/docs/quick-start): Installation, CSS import, and React/Next.js setup guide.
+- [Components Overview](https://ui.unbrn.tech/docs/components): Browse all 20 React UI components.
+- [Backgrounds Overview](https://ui.unbrn.tech/docs/backgrounds): Browse all 4 interactive WebGL shader backgrounds.
+- [Changelog](https://ui.unbrn.tech/docs/changelog): Release history, new components, and fixes.
+
+## Components
+
+- [Accordions](https://ui.unbrn.tech/docs/components/accordions): Collapsible boxes to hide and show details smoothly (`@unbrn/ui/Accordion`).
+- [Action](https://ui.unbrn.tech/docs/components/action): Dropdown menus that attach to buttons, avatars, or other interactive elements (`@unbrn/ui/Action`).
+- [Alerts](https://ui.unbrn.tech/docs/components/alerts): Banners for quick notices, warnings, and messages (`@unbrn/ui/Alert`).
+- [Avatars](https://ui.unbrn.tech/docs/components/avatars): User profile pictures with online/offline status indicators (`@unbrn/ui/Avatar`).
+- [Badges](https://ui.unbrn.tech/docs/components/badges): Small status labels to highlight information with icons (`@unbrn/ui/Badge`).
+- [Buttons](https://ui.unbrn.tech/docs/components/buttons): Buttons for actions, with loading spinners and icons (`@unbrn/ui/Button`).
+- [Checkbox](https://ui.unbrn.tech/docs/components/checkbox): Checkboxes with labels and descriptions (`@unbrn/ui/Checkbox`).
+- [Code Block](https://ui.unbrn.tech/docs/components/code-block): Syntax-highlighted code blocks with copy button (`@unbrn/ui/CodeBlock`).
+- [Color Picker](https://ui.unbrn.tech/docs/components/color-picker): Interactive color selection with presets and hex/RGB inputs (`@unbrn/ui/ColorPicker`).
+- [Dock](https://ui.unbrn.tech/docs/components/dock): Floating navigation dock with hover magnification (`@unbrn/ui/Dock`).
+- [Dropzone](https://ui.unbrn.tech/docs/components/dropzone): Drag-and-drop file upload zone with validation (`@unbrn/ui/Dropzone`).
+- [Inputs](https://ui.unbrn.tech/docs/components/inputs): Text input fields with icons, labels, and error states (`@unbrn/ui/Input`).
+- [Modal](https://ui.unbrn.tech/docs/components/modal): Centered overlay dialogs with glassmorphic backdrop blur, smooth animations, and keyboard dismissal (`@unbrn/ui/Modal`).
+- [Select](https://ui.unbrn.tech/docs/components/select): Dropdown menus with glassmorphism effects (`@unbrn/ui/Select`).
+- [Slider](https://ui.unbrn.tech/docs/components/slider): Range sliders with touch support and live value bubbles (`@unbrn/ui/Slider`).
+- [Steps](https://ui.unbrn.tech/docs/components/steps): Vertical visual guide indicators for progressive walkthroughs and sequences (`@unbrn/ui/Steps`).
+- [Switch](https://ui.unbrn.tech/docs/components/switch): Smooth toggle switches with animations (`@unbrn/ui/Switch`).
+- [Textarea](https://ui.unbrn.tech/docs/components/textarea): Multi-line text areas with support for text limits (`@unbrn/ui/Textarea`).
+- [Toast](https://ui.unbrn.tech/docs/components/toast): Non-blocking notification toasts with variants, accents, and auto-dismiss support (`@unbrn/ui/Toast`).
+- [Tooltip](https://ui.unbrn.tech/docs/components/tooltip): Floating info bubbles with glassmorphic depth overrides (`@unbrn/ui/Tooltip`).
+
+## WebGL Backgrounds
+
+- [Lumen Beam](https://ui.unbrn.tech/docs/backgrounds/lumen-beam): Ethereal, interactive volumetric beam background animation rendered using raw WebGL (`@unbrn/ui/LumenBeam`).
+- [Satin Flow](https://ui.unbrn.tech/docs/backgrounds/satin-flow): Smooth, undulating dual-color satin wave shader animation rendered using raw WebGL (`@unbrn/ui/SatinFlow`).
+- [Liquid Chrome](https://ui.unbrn.tech/docs/backgrounds/liquid-chrome): Glossy, reflective liquid chrome surface with dynamic metallic refractions and mouse interactivity (`@unbrn/ui/LiquidChrome`).
+- [Arcade](https://ui.unbrn.tech/docs/backgrounds/arcade): Retro-modern vertical column shader featuring neon light leaks, 3D panel folds, and slow drifting pulse animations (`@unbrn/ui/Arcade`).
+
+## Optional
+
+- [Sitemap](https://ui.unbrn.tech/sitemap.xml)
+- [ARD Manifest](https://ui.unbrn.tech/.well-known/ard.json)
+- [GitHub Repository](https://github.com/unbrn/ui)
+- [npm Package](https://www.npmjs.com/package/@unbrn/ui)

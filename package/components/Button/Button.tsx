@@ -159,6 +159,7 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
     opacity: 0,
   });
   const [activeAccentVars, setActiveAccentVars] = useState<React.CSSProperties>({});
+  const [canAnimateIndicator, setCanAnimateIndicator] = useState(false);
 
   const startXRef = useRef(0);
   const startLeftRef = useRef(0);
@@ -199,11 +200,23 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
     updateIndicator();
 
+    let rafId: number | null = null;
+    let innerRafId: number | null = null;
+    if (!canAnimateIndicator) {
+      rafId = requestAnimationFrame(() => {
+        innerRafId = requestAnimationFrame(() => {
+          setCanAnimateIndicator(true);
+        });
+      });
+    }
+
     window.addEventListener('resize', updateIndicator);
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      if (innerRafId !== null) cancelAnimationFrame(innerRafId);
       window.removeEventListener('resize', updateIndicator);
     };
-  }, [children, tabs, accentColor]);
+  }, [children, tabs, accentColor, canAnimateIndicator]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!tabs) return;
@@ -376,6 +389,7 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
   const currentIndicatorStyle: React.CSSProperties = {
     ...indicatorStyle,
     ...(dragLeft !== null ? { left: `${dragLeft}px` } : {}),
+    ...(!canAnimateIndicator ? { transition: 'none' } : {}),
     ...activeAccentVars,
   };
 

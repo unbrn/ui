@@ -11,6 +11,13 @@
   --color-black: #000000;
 
   --font-serif: var(--font-sans);
+  --page-zoom: 0.9;
+  --full-vh: calc(100vh / var(--page-zoom));
+  --full-dvh: calc(100dvh / var(--page-zoom));
+}
+
+html {
+  zoom: var(--page-zoom);
 }
 
 :root[data-accent="red"] {

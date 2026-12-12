@@ -2,13 +2,9 @@ const fs = require('fs');
 const path = require('path');
 
 const domain = 'https://ui.unbrn.tech';
-const docsComponentsDir = path.resolve(__dirname, '../pages/components');
-const docsBackgroundsDir = path.resolve(__dirname, '../pages/backgrounds');
+const componentsPath = path.resolve(__dirname, '../data/components.json');
+const backgroundsPath = path.resolve(__dirname, '../data/backgrounds.json');
 const distDocsDir = path.resolve(__dirname, '../../dist-docs');
-
-function toKebabCase(str) {
-  return str.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
-}
 
 console.log('=== STARTING SITEMAP AND ROBOTS.TXT GENERATOR ===');
 
@@ -16,51 +12,36 @@ if (!fs.existsSync(distDocsDir)) {
   fs.mkdirSync(distDocsDir, { recursive: true });
 }
 
+const components = JSON.parse(fs.readFileSync(componentsPath, 'utf-8'));
+const backgrounds = JSON.parse(fs.readFileSync(backgroundsPath, 'utf-8'));
+
 const urls = [
   { loc: `${domain}/`, changefreq: 'daily', priority: '1.0' },
   { loc: `${domain}/docs/quick-start`, changefreq: 'weekly', priority: '0.8' },
   { loc: `${domain}/docs/components`, changefreq: 'weekly', priority: '0.8' },
   { loc: `${domain}/docs/backgrounds`, changefreq: 'weekly', priority: '0.8' },
   { loc: `${domain}/docs/changelog`, changefreq: 'weekly', priority: '0.8' },
+  ...components.map(item => ({
+    loc: `${domain}/docs${item.path}`,
+    changefreq: 'weekly',
+    priority: '0.7'
+  })),
+  ...backgrounds.map(item => ({
+    loc: `${domain}/docs${item.path}`,
+    changefreq: 'weekly',
+    priority: '0.7'
+  }))
 ];
 
-if (fs.existsSync(docsComponentsDir)) {
-  const files = fs.readdirSync(docsComponentsDir);
-  files.forEach(file => {
-    if (file.endsWith('Page.tsx')) {
-      const componentName = file.replace('Page.tsx', '');
-      const route = `/docs/components/${toKebabCase(componentName)}`;
-      urls.push({
-        loc: `${domain}${route}`,
-        changefreq: 'weekly',
-        priority: '0.7'
-      });
-    }
-  });
-}
-
-if (fs.existsSync(docsBackgroundsDir)) {
-  const files = fs.readdirSync(docsBackgroundsDir);
-  files.forEach(file => {
-    if (file.endsWith('Page.tsx')) {
-      const backgroundName = file.replace('Page.tsx', '');
-      const route = `/docs/backgrounds/${toKebabCase(backgroundName)}`;
-      urls.push({
-        loc: `${domain}${route}`,
-        changefreq: 'weekly',
-        priority: '0.7'
-      });
-    }
-  });
-}
-
 // Generate sitemap.xml
+const lastmod = new Date().toISOString().split('T')[0];
 let sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
 sitemapXml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
 
 urls.forEach(url => {
   sitemapXml += `  <url>\n`;
   sitemapXml += `    <loc>${url.loc}</loc>\n`;
+  sitemapXml += `    <lastmod>${lastmod}</lastmod>\n`;
   sitemapXml += `    <changefreq>${url.changefreq}</changefreq>\n`;
   sitemapXml += `    <priority>${url.priority}</priority>\n`;
   sitemapXml += `  </url>\n`;
