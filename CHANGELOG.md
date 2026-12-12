@@ -2,6 +2,10 @@
 
 All notable changes to @unbrn/ui will be documented in this file.
 
+## [2.2.4] - 2026-12-12
+### Features & Refinements
+- **ButtonGroup Tab Indicator**: Replaced `hasInitializedRef` with a double-`requestAnimationFrame` guard before enabling indicator transitions (`canAnimateIndicator`) to prevent initial mount flicker, and tightened indicator transition timings (`0.16s` position/size, `0.14s` opacity) for snappier tab switching.
+
 ## [2.2.3] - 2026-12-09
 ### Features & Refinements
 - **ButtonGroup Tab Indicator**: Disabled the initial mount transition on the active tab indicator so it snaps directly into place on first render instead of sliding in from the left.

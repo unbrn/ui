@@ -1,0 +1,62 @@
+{
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "Unbrn UI",
+    "identifier": "ui.unbrn.tech"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:ui.unbrn.tech:docs:llms-guide",
+      "displayName": "Unbrn UI LLMs Documentation Guide",
+      "type": "text/markdown",
+      "url": "https://ui.unbrn.tech/llms.txt",
+      "description": "Concise overview, installation links, and navigation index for the @unbrn/ui React component library.",
+      "tags": ["react", "ui", "components", "css", "documentation"],
+      "representativeQueries": [
+        "How do I install Unbrn UI?",
+        "What components are in @unbrn/ui?",
+        "Where is the Unbrn UI documentation?"
+      ],
+      "version": "2.2.4",
+      "trustManifest": {
+        "identity": "ui.unbrn.tech",
+        "repository": "https://github.com/unbrn/ui"
+      }
+    },
+    {
+      "identifier": "urn:air:ui.unbrn.tech:docs:components-catalog",
+      "displayName": "Unbrn UI Components Catalog",
+      "type": "text/html",
+      "url": "https://ui.unbrn.tech/docs/components",
+      "description": "Full catalog of vanilla-CSS React UI components including Accordion, Modal, Toast, Button, Input, Select, Dock, and Dropzone.",
+      "tags": ["react-components", "ui-library", "accordion", "modal", "toast"],
+      "representativeQueries": [
+        "Browse Unbrn UI React components",
+        "Unbrn UI Accordion and Modal props",
+        "Vanilla CSS React component library"
+      ],
+      "version": "2.2.4",
+      "trustManifest": {
+        "identity": "ui.unbrn.tech",
+        "repository": "https://github.com/unbrn/ui"
+      }
+    },
+    {
+      "identifier": "urn:air:ui.unbrn.tech:docs:backgrounds-catalog",
+      "displayName": "Unbrn UI WebGL Backgrounds Catalog",
+      "type": "text/html",
+      "url": "https://ui.unbrn.tech/docs/backgrounds",
+      "description": "Interactive WebGL shader background components for React including Arcade, Lumen Beam, Satin Flow, and Liquid Chrome.",
+      "tags": ["webgl", "shaders", "react-backgrounds", "canvas"],
+      "representativeQueries": [
+        "Unbrn UI WebGL background components",
+        "Interactive shader background for React"
+      ],
+      "version": "2.2.4",
+      "trustManifest": {
+        "identity": "ui.unbrn.tech",
+        "repository": "https://github.com/unbrn/ui"
+      }
+    }
+  ]
+}

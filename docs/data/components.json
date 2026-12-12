@@ -106,5 +106,17 @@
     "description": "Vertical visual guide indicators for progressive walkthroughs and sequences.",
     "path": "/components/steps",
     "addedAt": "2026-06-05"
+  },
+  {
+    "name": "Modal",
+    "description": "Centered overlay dialogs with glassmorphic backdrop blur, smooth animations, and keyboard dismissal.",
+    "path": "/components/modal",
+    "addedAt": "2026-06-12"
+  },
+  {
+    "name": "Toast",
+    "description": "Non-blocking notification toasts with variants, accents, and auto-dismiss support.",
+    "path": "/components/toast",
+    "addedAt": "2026-06-12"
   }
 ]

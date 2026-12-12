@@ -316,9 +316,9 @@
   pointer-events: none;
   border-radius: var(--radius-md);
   box-sizing: border-box;
-  transition: left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.2s ease;
+  transition: left 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.14s ease;
 }

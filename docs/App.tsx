@@ -6,9 +6,10 @@ import { DocsLayout } from './components/layout/DocsLayout';
 import { Button } from '../package/components/Button/Button';
 import { Input } from '../package/components/Input/Input';
 import { Sun, Moon, Search } from 'lucide-react';
-import { DocsSearchModal } from './components/layout/DocsSearchModal';
 import componentsData from './data/components.json';
 import backgroundsData from './data/backgrounds.json';
+
+const DocsSearchModal = lazy(() => import('./components/layout/DocsSearchModal').then(m => ({ default: m.DocsSearchModal })));
 
 
 
@@ -33,6 +34,8 @@ const DropzonePage = lazy(() => import('./pages/components/DropzonePage').then(m
 const SliderPage = lazy(() => import('./pages/components/SliderPage').then(m => ({ default: m.SliderPage })));
 const TooltipPage = lazy(() => import('./pages/components/TooltipPage').then(m => ({ default: m.TooltipPage })));
 const StepsPage = lazy(() => import('./pages/components/StepsPage').then(m => ({ default: m.StepsPage })));
+const ModalPage = lazy(() => import('./pages/components/ModalPage').then(m => ({ default: m.ModalPage })));
+const ToastPage = lazy(() => import('./pages/components/ToastPage').then(m => ({ default: m.ToastPage })));
 const ColorPickerPage = lazy(() => import('./pages/components/ColorPickerPage').then(m => ({ default: m.ColorPickerPage })));
 const LumenBeamPage = lazy(() => import('./pages/backgrounds/LumenBeamPage').then(m => ({ default: m.LumenBeamPage })));
 const SatinFlowPage = lazy(() => import('./pages/backgrounds/SatinFlowPage').then(m => ({ default: m.SatinFlowPage })));
@@ -70,6 +73,22 @@ function BackgroundRedirect() {
 
 
 
+function NotFoundPage() {
+  const navigate = useNavigate();
+  return (
+    <div style={{ maxWidth: '600px', margin: '8rem auto', padding: '0 1.5rem', textAlign: 'center' }}>
+      <h1 style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>404 — Page Not Found</h1>
+      <p style={{ opacity: 0.7, marginBottom: '1.75rem' }}>
+        The documentation page you are looking for does not exist or has been moved.
+      </p>
+      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+        <Button variant="filled" size={2} onClick={() => navigate('/docs/components')} children="Browse Components" />
+        <Button variant="duo" size={2} onClick={() => navigate('/')} children="Go Home" />
+      </div>
+    </div>
+  );
+}
+
 interface AppContentProps {
   theme: Theme;
   setTheme: React.Dispatch<React.SetStateAction<Theme>>;
@@ -103,36 +122,50 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
   useEffect(() => {
     let title = 'Unbrn UI - Minimalist UI Crafted with Precision.';
     let description = 'A clean, modern React component library built with vanilla CSS. Get beautiful, highly-customizable components that look great out of the box.';
+    let isKnownRoute = false;
     const isHome = location.pathname === '/';
 
-    if (!isHome) {
+    if (isHome) {
+      isKnownRoute = true;
+    } else {
       if (location.pathname === '/docs/quick-start' || location.pathname.startsWith('/docs/quick-start/')) {
         title = 'Quick Start - unbrn/ui';
         description = 'Get started with Unbrn UI. Install the package and set up styling in your React projects.';
+        isKnownRoute = true;
       } else if (location.pathname === '/docs/components') {
         title = 'Components - unbrn/ui';
         description = 'Browse the full collection of premium, softly-rounded React components in Unbrn UI.';
+        isKnownRoute = true;
       } else if (location.pathname === '/docs/backgrounds') {
         title = 'Backgrounds - unbrn/ui';
         description = 'Interactive background WebGL shaders to elevate your website aesthetics.';
+        isKnownRoute = true;
       } else if (location.pathname === '/docs/changelog') {
         title = 'Changelog - unbrn/ui';
         description = 'See all recent releases, features, improvements, and bug fixes for Unbrn UI.';
+        isKnownRoute = true;
       } else {
         // Search in components
         const comp = componentsData.find(item => `/docs${item.path}` === location.pathname);
         if (comp) {
           title = `${comp.name} - unbrn/ui`;
           description = comp.description;
+          isKnownRoute = true;
         } else {
           // Search in backgrounds
           const bg = backgroundsData.find(item => `/docs${item.path}` === location.pathname);
           if (bg) {
             title = `${bg.name} - unbrn/ui`;
             description = bg.description;
+            isKnownRoute = true;
           }
         }
       }
+    }
+
+    if (!isKnownRoute) {
+      title = '404 - Page Not Found | Unbrn UI';
+      description = 'The requested Unbrn UI documentation page could not be found.';
     }
 
     // Update document title
@@ -148,17 +181,28 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
       el.setAttribute('content', content);
     };
 
+    // Update robots (noindex unknown routes to prevent soft-404 indexing)
+    updateMetaTag('name', 'robots', isKnownRoute ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex, follow');
+
     // Update meta description
     updateMetaTag('name', 'description', description);
+
+    // Update canonical link
+    const canonicalUrl = `https://ui.unbrn.tech${location.pathname === '/' ? '/' : location.pathname}`;
+    let canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', canonicalUrl);
 
     // Update Open Graph tags
     updateMetaTag('property', 'og:title', title);
     updateMetaTag('property', 'og:description', description);
-    updateMetaTag('property', 'og:url', `https://ui.unbrn.tech${location.pathname}`);
+    updateMetaTag('property', 'og:url', canonicalUrl);
 
-    const imageUrl = isHome
-      ? 'https://ui.unbrn.tech/unbrn_ui_banner.jpg'
-      : `https://ui.unbrn.tech/og?title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}`;
+    const imageUrl = `https://ui.unbrn.tech/og?title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}`;
     updateMetaTag('property', 'og:image', imageUrl);
 
     // Update Twitter Card tags
@@ -208,21 +252,25 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
         links={[
           {
             label: 'Quick Start',
+            href: '/docs/quick-start',
             targetId: 'quick-start',
             onClick: () => navigate('/docs/quick-start')
           },
           {
             label: 'Changelog',
+            href: '/docs/changelog',
             targetId: 'changelog',
             onClick: () => navigate('/docs/changelog')
           },
           {
             label: 'Components',
+            href: '/docs/components',
             targetId: 'components',
             onClick: () => navigate('/docs/components')
           },
           {
             label: 'Backgrounds',
+            href: '/docs/backgrounds',
             targetId: 'backgrounds',
             onClick: () => navigate('/docs/backgrounds')
           },
@@ -302,6 +350,8 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
                 <Route path="components/slider" element={<SliderPage />} />
                 <Route path="components/tooltip" element={<TooltipPage />} />
                 <Route path="components/steps" element={<StepsPage />} />
+                <Route path="components/modal" element={<ModalPage />} />
+                <Route path="components/toast" element={<ToastPage />} />
                 <Route path="components/color-picker" element={<ColorPickerPage />} />
 
                 <Route path="backgrounds" element={<BackgroundsPage />} />
@@ -318,6 +368,7 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
               <Route path="/components/:name" element={<ComponentRedirect />} />
               <Route path="/backgrounds" element={<Navigate to="/docs/backgrounds" replace />} />
               <Route path="/backgrounds/:name" element={<BackgroundRedirect />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </main>
@@ -325,7 +376,9 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
 
 
 
-      <DocsSearchModal />
+      <Suspense fallback={null}>
+        <DocsSearchModal />
+      </Suspense>
     </div>
   );
 }
