@@ -26,6 +26,10 @@
   border: 1px solid var(--border-color);
   background-color: transparent;
   min-height: 120px;
+  /* Clip the textarea, its scrollbar and text to the rounded box so nothing
+     spills past the border when the container is drag-resized */
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .unbrn-textarea-container:focus-within {
@@ -43,17 +47,47 @@
 }
 
 .unbrn-textarea {
+  /* Fill all space left in the container (above the footer) so the element,
+     its text and its scrollbar always stay inside the box at any height */
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  min-height: 100px;
+  box-sizing: border-box;
   border: none;
   background: transparent;
-  padding: 0.75rem 1rem 3rem 1rem;
+  padding: 0.75rem 1rem;
   font-family: var(--font-sans);
   font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--text-main);
   outline: none;
   resize: none;
   display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: break-word;
+  /* Reserve the scrollbar gutter up front so text doesn't jump or slide
+     under the scrollbar once content overflows */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+
+.unbrn-textarea::-webkit-scrollbar {
+  width: 6px;
+}
+
+.unbrn-textarea::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+
+.unbrn-textarea::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+.unbrn-textarea::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .unbrn-textarea::-webkit-resizer {
@@ -66,16 +100,16 @@
 }
 
 .unbrn-textarea-footer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  /* In-flow footer below the textarea (not overlaid), separated from the
+     text area by a divider line */
+  flex: 0 0 auto;
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  padding: 0.5rem 1rem 1rem 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--border-color);
+  box-sizing: border-box;
   pointer-events: none;
-  z-index: 1;
 }
 
 .unbrn-textarea-count,
@@ -176,6 +210,11 @@
   color: color-mix(in srgb, var(--accent-text, #fff) 70%, transparent);
 }
 
+[style*='--accent-color'] .unbrn-textarea-container-filled .unbrn-textarea-footer,
+[style*="--accent-color"] .unbrn-textarea-container-filled .unbrn-textarea-footer {
+  border-top-color: color-mix(in srgb, var(--accent-text, #fff) 25%, transparent);
+}
+
 /* outlined + accent: just accent border, subtle tint */
 [style*='--accent-color'] .unbrn-textarea-container-outlined,
 [style*="--accent-color"] .unbrn-textarea-container-outlined {
@@ -199,6 +238,11 @@
 [style*='--accent-color'] .unbrn-textarea-container-duo .unbrn-textarea-drag,
 [style*="--accent-color"] .unbrn-textarea-container-duo .unbrn-textarea-drag {
   color: var(--accent-color);
+}
+
+[style*='--accent-color'] .unbrn-textarea-container-duo .unbrn-textarea-footer,
+[style*="--accent-color"] .unbrn-textarea-container-duo .unbrn-textarea-footer {
+  border-top-color: color-mix(in srgb, var(--accent-color) 25%, transparent);
 }
 
 [style*='--accent-color'] .unbrn-textarea-container-duo:focus-within,

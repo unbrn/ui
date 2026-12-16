@@ -163,6 +163,7 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
   const startXRef = useRef(0);
   const startLeftRef = useRef(0);
+  const buttonsCacheRef = useRef<{ el: HTMLElement; left: number; width: number }[]>([]);
   const [isDraggingState, setIsDraggingState] = useState(false);
   const isPointerDownRef = useRef(false);
   const isDraggingRef = useRef(false);
@@ -179,13 +180,22 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
       const activeEl = container.querySelector('.unbrn-btn-active') as HTMLElement;
       if (activeEl) {
-        setIndicatorStyle({
+        const nextStyle: React.CSSProperties = {
           left: `${activeEl.offsetLeft}px`,
           width: `${activeEl.offsetWidth}px`,
           height: `${activeEl.offsetHeight}px`,
           top: `${activeEl.offsetTop}px`,
           opacity: 1,
-        });
+        };
+        setIndicatorStyle((prev) =>
+          prev.left === nextStyle.left &&
+          prev.width === nextStyle.width &&
+          prev.height === nextStyle.height &&
+          prev.top === nextStyle.top &&
+          prev.opacity === nextStyle.opacity
+            ? prev
+            : nextStyle
+        );
         const btnAccent = activeEl.getAttribute('data-accent-color') || activeEl.style.getPropertyValue('--accent-color') || accentColor;
         if (btnAccent && btnAccent.trim()) {
           setActiveAccentVars(getAccentVariables(btnAccent.trim()));
@@ -234,6 +244,11 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
     if (!activeEl) return;
 
     const buttons = Array.from(container.querySelectorAll('.unbrn-btn')) as HTMLElement[];
+    buttonsCacheRef.current = buttons.map((btn) => ({
+      el: btn,
+      left: btn.offsetLeft,
+      width: btn.offsetWidth,
+    }));
     const activeIndex = buttons.indexOf(activeEl);
     lastClosestIndexRef.current = activeIndex !== -1 ? activeIndex : null;
 
@@ -279,15 +294,15 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
       setDragLeft(newLeft);
 
-      // Trigger selection haptic when dragging across tab boundaries
+      // Trigger selection haptic when dragging across tab boundaries.
+      // Uses measurements cached at pointerdown to avoid layout thrash on every move.
       const indicatorCenter = newLeft + activeEl.offsetWidth / 2;
-      const buttons = Array.from(container.querySelectorAll('.unbrn-btn')) as HTMLElement[];
       let closestIndex = -1;
       let minDistance = Infinity;
 
-      for (let i = 0; i < buttons.length; i++) {
-        const btn = buttons[i];
-        const btnCenter = btn.offsetLeft + btn.offsetWidth / 2;
+      for (let i = 0; i < buttonsCacheRef.current.length; i++) {
+        const cached = buttonsCacheRef.current[i];
+        const btnCenter = cached.left + cached.width / 2;
         const distance = Math.abs(indicatorCenter - btnCenter);
         if (distance < minDistance) {
           minDistance = distance;
@@ -340,21 +355,27 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
       const indicatorCenter = clampedFinalLeft + activeEl.offsetWidth / 2;
 
-      const buttons = Array.from(container.querySelectorAll('.unbrn-btn')) as HTMLElement[];
+      if (buttonsCacheRef.current.length === 0) {
+        buttonsCacheRef.current = (
+          Array.from(container.querySelectorAll('.unbrn-btn')) as HTMLElement[]
+        ).map((btn) => ({ el: btn, left: btn.offsetLeft, width: btn.offsetWidth }));
+      }
       let closestButton: HTMLElement | null = null;
+      let closestLeft = 0;
       let minDistance = Infinity;
 
-      for (const btn of buttons) {
-        const btnCenter = btn.offsetLeft + btn.offsetWidth / 2;
+      for (const cached of buttonsCacheRef.current) {
+        const btnCenter = cached.left + cached.width / 2;
         const distance = Math.abs(indicatorCenter - btnCenter);
         if (distance < minDistance) {
           minDistance = distance;
-          closestButton = btn;
+          closestButton = cached.el;
+          closestLeft = cached.left;
         }
       }
 
       if (closestButton) {
-        const targetLeft = closestButton.offsetLeft;
+        const targetLeft = closestLeft;
         setDragLeft(targetLeft);
 
         if (closestButton !== activeEl) {

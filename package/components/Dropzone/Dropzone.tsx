@@ -82,18 +82,26 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const filesRef = useRef<File[]>([]);
+  const dragCounterRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!disabled) setIsDragging(true);
+    if (!disabled) {
+      dragCounterRef.current += 1;
+      setIsDragging(true);
+    }
   }, [disabled]);
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragging(false);
+    dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false);
+    }
   }, []);
 
   const processFiles = useCallback((newFiles: FileList | null) => {
@@ -113,14 +121,16 @@ export const Dropzone: React.FC<DropzoneProps> = ({
       return;
     }
 
-    const updatedFiles = multiple ? [...files, ...validFiles] : validFiles;
+    const updatedFiles = multiple ? [...filesRef.current, ...validFiles] : validFiles;
+    filesRef.current = updatedFiles;
     setFiles(updatedFiles);
     onFilesDrop?.(updatedFiles);
-  }, [disabled, maxSize, multiple, files, onFilesDrop, accept, showFileList]);
+  }, [disabled, maxSize, multiple, onFilesDrop, accept, showFileList]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    dragCounterRef.current = 0;
     setIsDragging(false);
     processFiles(e.dataTransfer.files);
   }, [processFiles]);
@@ -136,7 +146,8 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 
   const removeFile = (index: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    const newFiles = files.filter((_, i) => i !== index);
+    const newFiles = filesRef.current.filter((_, i) => i !== index);
+    filesRef.current = newFiles;
     setFiles(newFiles);
     onFilesDrop?.(newFiles);
   };
@@ -157,6 +168,17 @@ export const Dropzone: React.FC<DropzoneProps> = ({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={handleClick}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleClick();
+          }
+        }}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled || undefined}
+        aria-label={label}
         style={styles?.content}
       >
         <input
@@ -184,11 +206,11 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 
           {accept && (
             <div className="unbrn-dropzone-badges">
-              {accept.split(',').map((type) => {
+              {accept.split(',').map((type, index) => {
                 const cleanType = type.trim().replace('.', '').replace('*', '').toUpperCase();
                 if (!cleanType) return null;
                 return (
-                  <Badge key={type} variant="outlined" size={1} className="unbrn-dropzone-badge">
+                  <Badge key={`${type}-${index}`} variant="outlined" size={1} className="unbrn-dropzone-badge">
                     {cleanType}
                   </Badge>
                 );

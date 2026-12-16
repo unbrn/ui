@@ -43,13 +43,8 @@ export const Header: React.FC<HeaderProps> = ({
   const capsuleRef = useRef<HTMLDivElement>(null)
   const [isHeaderVisible, setIsHeaderVisible] = useState(true)
   const lastScrollY = useRef(0)
-  const [activeId, setActiveId] = useState(activeIdProp || '')
-
-  useEffect(() => {
-    if (activeIdProp !== undefined) {
-      setActiveId(activeIdProp)
-    }
-  }, [activeIdProp])
+  const [internalActiveId, setInternalActiveId] = useState('')
+  const activeId = activeIdProp ?? internalActiveId
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -71,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
       if (currentScrollY <= 50) {
         setIsHeaderVisible(true)
         if (activeIdProp === undefined) {
-          setActiveId('')
+          setInternalActiveId('')
         }
         return
       }
@@ -104,12 +99,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isMenuOpen, activeIdProp])
 
   useEffect(() => {
-    // 1. Initial active element state check
-    if (activeIdProp === undefined && window.scrollY <= 50) {
-      setActiveId('')
-    }
-
-    // 2. ScrollSpy logic using IntersectionObserver
+    // ScrollSpy logic using IntersectionObserver
     if (!links || links.length === 0) return
 
     const observerOptions = {
@@ -124,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({
         if (entry.isIntersecting) {
           const id = entry.target.getAttribute('id')
           if (id) {
-            setActiveId(id)
+            setInternalActiveId(id)
           }
         }
       })
@@ -192,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
                         e.preventDefault()
                         setIsMenuOpen(false)
                         if (linkId && activeIdProp === undefined) {
-                          setActiveId(linkId)
+                          setInternalActiveId(linkId)
                         }
                         if (link.onClick) {
                           link.onClick()

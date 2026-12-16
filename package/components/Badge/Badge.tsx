@@ -1,4 +1,6 @@
-import React from 'react';
+"use client";
+
+import React, { forwardRef } from 'react';
 import { cn } from '../../lib/utils';
 import './Badge.css';
 import { getAccentVariables } from '../../lib/colors';
@@ -24,7 +26,7 @@ export interface BadgeProps {
   };
 }
 
-export const Badge: React.FC<BadgeProps> = ({
+export const Badge = forwardRef<HTMLDivElement, BadgeProps>(({
   children,
   variant = 'filled',
   size = 2,
@@ -35,13 +37,14 @@ export const Badge: React.FC<BadgeProps> = ({
   classNames,
   styles,
   style
-}) => {
+}, ref) => {
   const resolvedSize = size === 1 ? 'sm' : 'md';
   const accentStyle = getAccentVariables(accentColor);
   const displayChildren = children;
 
   return (
     <div
+      ref={ref}
       className={cn(
         'unbrn-badge',
         `unbrn-badge-${variant}`,
@@ -76,4 +79,6 @@ export const Badge: React.FC<BadgeProps> = ({
       )}
     </div>
   );
-};
+});
+
+Badge.displayName = 'Badge';

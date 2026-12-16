@@ -81,6 +81,24 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
   const timeRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
+  const speedRef = useRef(speed);
+  const amplitudeRef = useRef(amplitude);
+  const frequencyRef = useRef(frequency);
+  const distortionRef = useRef(distortion);
+  const chromaticShiftRef = useRef(chromaticShift);
+  const noiseIntensityRef = useRef(noiseIntensity);
+  const flatnessRef = useRef(flatness);
+
+  useEffect(() => {
+    speedRef.current = speed;
+    amplitudeRef.current = amplitude;
+    frequencyRef.current = frequency;
+    distortionRef.current = distortion;
+    chromaticShiftRef.current = chromaticShift;
+    noiseIntensityRef.current = noiseIntensity;
+    flatnessRef.current = flatness;
+  }, [speed, amplitude, frequency, distortion, chromaticShift, noiseIntensity, flatness]);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -338,7 +356,14 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    window.addEventListener('resize', resizeCanvas);
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => resizeCanvas())
+      : null;
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
     resizeCanvas();
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -352,13 +377,16 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
       window.addEventListener('mousemove', handleMouseMove);
     }
 
+    const primaryColorGL = parseColorToGL(primaryColor);
+    const secondaryColorGL = parseColorToGL(secondaryColor);
+
     let lastTime = performance.now();
 
     const render = (now: number) => {
       const delta = (now - lastTime) * 0.001;
       lastTime = now;
 
-      timeRef.current += delta * speed;
+      timeRef.current += delta * speedRef.current;
 
       gl.clearColor(0.0, 0.0, 0.0, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -366,26 +394,45 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
       gl.uniform1f(uTimeLoc, timeRef.current);
       gl.uniform2f(uResolutionLoc, canvas.width, canvas.height);
       gl.uniform2f(uMouseLoc, mouseRef.current.x, mouseRef.current.y);
-      gl.uniform3fv(uColor1Loc, parseColorToGL(primaryColor));
-      gl.uniform3fv(uColor2Loc, parseColorToGL(secondaryColor));
-      gl.uniform1f(uSpeedLoc, speed);
-      gl.uniform1f(uAmplitudeLoc, amplitude);
-      gl.uniform1f(uFrequencyLoc, frequency);
-      gl.uniform1f(uDistortionLoc, distortion);
-      gl.uniform1f(uChromaticShiftLoc, chromaticShift);
-      gl.uniform1f(uNoiseIntensityLoc, noiseIntensity);
-      gl.uniform1f(uFlatnessLoc, flatness);
+      gl.uniform3fv(uColor1Loc, primaryColorGL);
+      gl.uniform3fv(uColor2Loc, secondaryColorGL);
+      gl.uniform1f(uSpeedLoc, speedRef.current);
+      gl.uniform1f(uAmplitudeLoc, amplitudeRef.current);
+      gl.uniform1f(uFrequencyLoc, frequencyRef.current);
+      gl.uniform1f(uDistortionLoc, distortionRef.current);
+      gl.uniform1f(uChromaticShiftLoc, chromaticShiftRef.current);
+      gl.uniform1f(uNoiseIntensityLoc, noiseIntensityRef.current);
+      gl.uniform1f(uFlatnessLoc, flatnessRef.current);
       gl.uniform1i(uInteractiveLoc, interactive ? 1 : 0);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-      rafRef.current = requestAnimationFrame(render);
+      if (!prefersReducedMotion && isVisible) {
+        rafRef.current = requestAnimationFrame(render);
+      } else {
+        rafRef.current = null;
+      }
     };
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let isVisible = true;
+    const visibilityObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+          if (isVisible && !prefersReducedMotion && rafRef.current === null) {
+            lastTime = performance.now();
+            rafRef.current = requestAnimationFrame(render);
+          }
+        })
+      : null;
+    visibilityObserver?.observe(container);
 
     rafRef.current = requestAnimationFrame(render);
 
     return () => {
       window.removeEventListener('resize', resizeCanvas);
+      resizeObserver?.disconnect();
+      visibilityObserver?.disconnect();
       if (interactive) {
         window.removeEventListener('mousemove', handleMouseMove);
       }
@@ -410,13 +457,6 @@ export const LiquidChrome: React.FC<LiquidChromeProps> = ({
   }, [
     primaryColor,
     secondaryColor,
-    speed,
-    amplitude,
-    frequency,
-    distortion,
-    chromaticShift,
-    noiseIntensity,
-    flatness,
     interactive,
     quality
   ]);

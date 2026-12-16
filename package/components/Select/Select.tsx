@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle, useId, useCallback } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getAccentVariables } from '../../lib/colors';
@@ -84,8 +84,23 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
     const [searchQuery, setSearchQuery] = useState("");
     const [isFocused, setIsFocused] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const triggerButtonRef = useRef<HTMLButtonElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const generatedId = useId();
+    const listboxId = `${generatedId}-listbox`;
 
-    useImperativeHandle(ref, () => containerRef.current!);
+    useImperativeHandle(ref, () => containerRef.current as HTMLDivElement);
+
+    useEffect(() => {
+      return () => {
+        if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
+      };
+    }, []);
+
+    const focusTrigger = useCallback(() => {
+      (triggerButtonRef.current || searchInputRef.current)?.focus();
+    }, []);
 
     const isEffectivelyDisabled = disabled || loading;
     const value = controlledValue !== undefined ? controlledValue : internalValue;
@@ -112,6 +127,19 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
     }, []);
 
     useEffect(() => {
+      if (!isOpen) return;
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          setIsOpen(false);
+          setSearchQuery("");
+          focusTrigger();
+        }
+      };
+      document.addEventListener('keydown', handleEscape);
+      return () => document.removeEventListener('keydown', handleEscape);
+    }, [isOpen, focusTrigger]);
+
+    useEffect(() => {
       if (isOpen && containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
         const viewportHeight = window.innerHeight;
@@ -130,11 +158,24 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
 
     const handleSelect = (optionValue: string) => {
       if (isEffectivelyDisabled) return;
+      if (blurTimeoutRef.current) {
+        clearTimeout(blurTimeoutRef.current);
+        blurTimeoutRef.current = null;
+      }
       setInternalValue(optionValue);
       setIsOpen(false);
       setSearchQuery("");
       setIsFocused(false);
       onChange?.(optionValue);
+    };
+
+    const focusOptionByOffset = (current: HTMLElement, offset: 1 | -1) => {
+      const options = Array.from(
+        containerRef.current?.querySelectorAll<HTMLElement>('[role="option"]:not(.unbrn-select-item-disabled)') ?? []
+      );
+      const index = options.indexOf(current);
+      const next = options[index + offset] ?? options[index === 0 ? options.length - 1 : 0];
+      next?.focus();
     };
 
     return (
@@ -144,7 +185,11 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
         ref={containerRef}
       >
         {label && (
-          <label className={cn("unbrn-select-label", classNames?.label)} style={styles?.label}>
+          <label
+            htmlFor={searchable ? generatedId : undefined}
+            className={cn("unbrn-select-label", classNames?.label)}
+            style={styles?.label}
+          >
             {label}
           </label>
         )}
@@ -173,10 +218,16 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
                   <span className="unbrn-select-trigger-icon">{icon}</span>
                 ) : null}
                 <input
+                  ref={searchInputRef}
+                  id={generatedId}
                   type="text"
                   disabled={isEffectivelyDisabled}
                   value={displayValue}
                   placeholder={placeholder}
+                  role="combobox"
+                  aria-expanded={isOpen}
+                  aria-controls={listboxId}
+                  aria-autocomplete="list"
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     if (!isOpen) setIsOpen(true);
@@ -188,7 +239,8 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
                   onBlur={() => {
                     setIsFocused(false);
                     // Close if focus moves outside the container entirely (e.g. Tab)
-                    setTimeout(() => {
+                    if (blurTimeoutRef.current) clearTimeout(blurTimeoutRef.current);
+                    blurTimeoutRef.current = setTimeout(() => {
                       if (!containerRef.current?.contains(document.activeElement)) {
                         setIsOpen(false);
                       }
@@ -213,8 +265,10 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
             </div>
           ) : (
             <button
+              ref={triggerButtonRef}
               type="button"
               onClick={() => !isEffectivelyDisabled && setIsOpen(!isOpen)}
+              aria-controls={listboxId}
               className={cn(
                 "unbrn-select-trigger",
                 `unbrn-select-trigger-${variant}`,
@@ -256,6 +310,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
 
           {isOpen && (
             <div
+              id={listboxId}
               className={cn(
                 "unbrn-select-content",
                 `unbrn-select-content-${dropdownPosition}`,
@@ -272,7 +327,23 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(
                       key={option.value}
                       role="option"
                       aria-selected={option.value === value}
+                      aria-disabled={option.disabled || undefined}
+                      tabIndex={option.disabled ? -1 : 0}
                       onClick={() => !option.disabled && handleSelect(option.value)}
+                      onKeyDown={(e) => {
+                        if (option.disabled) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleSelect(option.value);
+                          focusTrigger();
+                        } else if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          focusOptionByOffset(e.currentTarget, 1);
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          focusOptionByOffset(e.currentTarget, -1);
+                        }
+                      }}
                       className={cn(
                         "unbrn-select-item",
                         `unbrn-select-item-size-${resolvedSize}`,

@@ -2,6 +2,13 @@
 
 All notable changes to @unbrn/ui will be documented in this file.
 
+## [2.2.5] - 2026-12-16
+### Features & Refinements
+- **Accessibility & Keyboard Navigation**: Added a `:focus-visible` baseline in `base.css`, scoped hover/active lift effects to `Button`, and improved ARIA attributes, Escape handling, and keyboard/focus management across `Accordion`, `Action`, `Checkbox`, `ColorPicker`, `Dock`, `Dropzone`, `Modal`, `Select`, `Textarea`, and `Tooltip`.
+- **Background Shader Optimization**: Updated `Arcade`, `LiquidChrome`, `LumenBeam`, and `SatinFlow` with `ResizeObserver`, off-screen `IntersectionObserver` pausing, `prefers-reduced-motion` support, and ref-based uniform updates to prevent WebGL reinitialization.
+- **Toast & Dropzone Stability**: Added hover/focus pause-and-resume timers and memoized context in `Toast`, and stabilized nested drag-leave and file state tracking in `Dropzone`.
+- **Color Utilities & Polish**: Added HSL/alpha hex parsing and memoized `parseColor`/`getAccentVariables` in `colors.ts`, added `"use client"` to `Alert`, and refined `Header` active link state in docs.
+
 ## [2.2.4] - 2026-12-12
 ### Features & Refinements
 - **ButtonGroup Tab Indicator**: Replaced `hasInitializedRef` with a double-`requestAnimationFrame` guard before enabling indicator transitions (`canAnimateIndicator`) to prevent initial mount flicker, and tightened indicator transition timings (`0.16s` position/size, `0.14s` opacity) for snappier tab switching.

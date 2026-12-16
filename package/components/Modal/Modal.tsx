@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef, useEffect, useCallback, useState, useRef } from 'react';
+import React, { forwardRef, useEffect, useCallback, useState, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -94,16 +94,37 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     const [visible, setVisible] = useState(false);
     const [closing, setClosing] = useState(false);
     const closingRef = useRef(false);
+    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const modalRef = useRef<HTMLDivElement>(null);
+    const previouslyFocusedRef = useRef<Element | null>(null);
+    const generatedId = useId();
+    const titleId = `${generatedId}-title`;
+    const descriptionId = `${generatedId}-description`;
 
     useEffect(() => {
       setMounted(true);
+      return () => {
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      };
     }, []);
+
+    const setModalRefs = useCallback(
+      (node: HTMLDivElement | null) => {
+        modalRef.current = node;
+        if (typeof ref === 'function') {
+          ref(node);
+        } else if (ref) {
+          (ref as React.RefObject<HTMLDivElement | null>).current = node;
+        }
+      },
+      [ref]
+    );
 
     const handleClose = useCallback(() => {
       if (closingRef.current) return;
       closingRef.current = true;
       setClosing(true);
-      setTimeout(() => {
+      closeTimerRef.current = setTimeout(() => {
         setVisible(false);
         setClosing(false);
         closingRef.current = false;
@@ -134,7 +155,16 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       if (visible) {
         const original = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-        return () => { document.body.style.overflow = original; };
+        previouslyFocusedRef.current = document.activeElement;
+        modalRef.current?.focus({ preventScroll: true });
+        return () => {
+          document.body.style.overflow = original;
+          const previouslyFocused = previouslyFocusedRef.current as HTMLElement | null;
+          previouslyFocusedRef.current = null;
+          if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+            previouslyFocused.focus({ preventScroll: true });
+          }
+        };
       }
     }, [visible]);
 
@@ -156,9 +186,12 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
         onClick={closeOnOverlayClick ? handleClose : undefined}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
       >
         <div
-          ref={ref}
+          ref={setModalRefs}
+          tabIndex={-1}
           className={cn(
             'unbrn-modal',
             sizeMap(size),
@@ -181,6 +214,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
               <div className="unbrn-modal-header-text">
                 {title && (
                   <div
+                    id={titleId}
                     className={cn('unbrn-modal-title', classNames?.title)}
                     style={styles?.title}
                   >
@@ -189,6 +223,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
                 )}
                 {description && (
                   <div
+                    id={descriptionId}
                     className={cn('unbrn-modal-description', classNames?.description)}
                     style={styles?.description}
                   >

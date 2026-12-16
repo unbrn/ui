@@ -158,22 +158,50 @@ const cssNamedColors: Record<string, string> = {
   yellowgreen: '#9acd32'
 };
 
-export const parseColor = (color: string): ColorMetrics | null => {
+const hslToRgbValues = (h: number, s: number, l: number): [number, number, number] => {
+  const hue = ((h % 360) + 360) % 360 / 360;
+  const sat = Math.min(1, Math.max(0, s));
+  const lig = Math.min(1, Math.max(0, l));
+  if (sat === 0) {
+    const v = Math.round(lig * 255);
+    return [v, v, v];
+  }
+  const q = lig < 0.5 ? lig * (1 + sat) : lig + sat - lig * sat;
+  const p = 2 * lig - q;
+  const hue2rgb = (t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  return [
+    Math.round(hue2rgb(hue + 1 / 3) * 255),
+    Math.round(hue2rgb(hue) * 255),
+    Math.round(hue2rgb(hue - 1 / 3) * 255),
+  ];
+};
+
+const parseColorUncached = (color: string): ColorMetrics | null => {
   if (!color || typeof color !== 'string') return null;
 
-  let r = 0, g = 0, b = 0, a = 1;
+  let r: number, g: number, b: number, a = 1;
   const normalized = color.trim().toLowerCase();
 
   if (cssNamedColors[normalized]) {
     return parseColor(cssNamedColors[normalized]);
   }
 
-  if (color.startsWith('#')) {
-    const hex = color.replace('#', '');
-    if (hex.length === 3) {
+  if (normalized.startsWith('#')) {
+    const hex = normalized.slice(1);
+    if (!/^[0-9a-f]+$/.test(hex)) return null;
+    if (hex.length === 3 || hex.length === 4) {
       r = parseInt(hex[0] + hex[0], 16);
       g = parseInt(hex[1] + hex[1], 16);
       b = parseInt(hex[2] + hex[2], 16);
+      if (hex.length === 4) a = parseInt(hex[3] + hex[3], 16) / 255;
     } else if (hex.length === 6) {
       r = parseInt(hex.substring(0, 2), 16);
       g = parseInt(hex.substring(2, 4), 16);
@@ -183,16 +211,33 @@ export const parseColor = (color: string): ColorMetrics | null => {
       g = parseInt(hex.substring(2, 4), 16);
       b = parseInt(hex.substring(4, 6), 16);
       a = parseInt(hex.substring(6, 8), 16) / 255;
+    } else {
+      return null;
     }
   }
 
-  else if (color.startsWith('rgb')) {
-    const values = color.match(/\d+(\.\d+)?/g);
-    if (values) {
-      r = parseFloat(values[0]);
-      g = parseFloat(values[1]);
-      b = parseFloat(values[2]);
-      if (values[3]) a = parseFloat(values[3]);
+  else if (normalized.startsWith('rgb')) {
+    const values = normalized.match(/\d+(?:\.\d+)?%?/g);
+    if (!values || values.length < 3) return null;
+    const channel = (token: string) =>
+      token.endsWith('%') ? (parseFloat(token) / 100) * 255 : parseFloat(token);
+    r = channel(values[0]);
+    g = channel(values[1]);
+    b = channel(values[2]);
+    if (values[3] !== undefined) {
+      a = values[3].endsWith('%') ? parseFloat(values[3]) / 100 : parseFloat(values[3]);
+    }
+  }
+
+  else if (normalized.startsWith('hsl')) {
+    const values = normalized.match(/\d+(?:\.\d+)?%?/g);
+    if (!values || values.length < 3) return null;
+    const h = parseFloat(values[0]);
+    const s = parseFloat(values[1]) / 100;
+    const l = parseFloat(values[2]) / 100;
+    [r, g, b] = hslToRgbValues(h, s, l);
+    if (values[3] !== undefined) {
+      a = values[3].endsWith('%') ? parseFloat(values[3]) / 100 : parseFloat(values[3]);
     }
   }
 
@@ -202,15 +247,15 @@ export const parseColor = (color: string): ColorMetrics | null => {
       if (ctx) {
         ctx.fillStyle = color;
         const computed = ctx.fillStyle;
-        if (computed.startsWith('#')) return parseColor(computed);
+        if (computed !== color && (computed.startsWith('#') || computed.startsWith('rgb') || computed.startsWith('hsl'))) {
+          return parseColor(computed);
+        }
       }
     }
-
-    const lightNames = ['white', 'yellow', 'cyan', 'lightgray', 'silver'];
-    if (lightNames.includes(normalized)) {
-      return { r: 255, g: 255, b: 255, a: 1, luminance: 1, isLight: true };
-    }
+    return null;
   }
+
+  if ([r, g, b, a].some((v) => Number.isNaN(v))) return null;
 
   const [rs, gs, bs] = [r, g, b].map(v => {
     v /= 255;
@@ -221,6 +266,19 @@ export const parseColor = (color: string): ColorMetrics | null => {
   const isLight = luminance > 0.179;
 
   return { r, g, b, a, luminance, isLight };
+};
+
+const MAX_PARSE_CACHE = 512;
+const parseCache = new Map<string, ColorMetrics | null>();
+
+export const parseColor = (color: string): ColorMetrics | null => {
+  if (!color || typeof color !== 'string') return null;
+  const cached = parseCache.get(color);
+  if (cached !== undefined) return cached;
+  const result = parseColorUncached(color);
+  if (parseCache.size >= MAX_PARSE_CACHE) parseCache.clear();
+  parseCache.set(color, result);
+  return result;
 };
 
 export const resolveColor = (color: string): string => {
@@ -237,14 +295,23 @@ const getContrastText = (color: string): string => {
   return metrics.isLight ? '#000000' : '#ffffff';
 };
 
+const EMPTY_ACCENT_VARS: React.CSSProperties = {};
+const accentVarsCache = new Map<string, React.CSSProperties>();
+
 export const getAccentVariables = (color: string | undefined): React.CSSProperties => {
-  if (!color) return {};
+  if (!color) return EMPTY_ACCENT_VARS;
+
+  const cached = accentVarsCache.get(color);
+  if (cached) return cached;
 
   const resolved = resolveColor(color);
   const text = getContrastText(color);
 
-  return {
+  const vars = {
     '--accent-color': resolved,
     '--accent-text': text,
   } as React.CSSProperties;
+  if (accentVarsCache.size >= MAX_PARSE_CACHE) accentVarsCache.clear();
+  accentVarsCache.set(color, vars);
+  return vars;
 };

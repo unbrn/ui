@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import './CodeBlock.css';
@@ -95,36 +95,72 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
       : (tabs ? Object.keys(tabs)[0] : null)
   );
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const mobileQuery = window.matchMedia('(max-width: 600px)');
     const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 600);
+      if (!cancelled) setIsMobile(mobileQuery.matches);
     };
     checkMobile();
-    window.addEventListener('resize', checkMobile);
+    mobileQuery.addEventListener('change', checkMobile);
 
-    import('react-syntax-highlighter').then((mod) => {
-      setHighlighter(() => mod.Prism);
-      setMounted(true);
-    });
+    import('react-syntax-highlighter')
+      .then((mod) => {
+        if (cancelled) return;
+        setHighlighter(() => mod.Prism);
+        setMounted(true);
+      })
+      .catch(() => {
+        if (!cancelled) setMounted(true);
+      });
 
     return () => {
-      window.removeEventListener('resize', checkMobile);
+      cancelled = true;
+      mobileQuery.removeEventListener('change', checkMobile);
     };
   }, []);
 
-  const displayCode = (tabs && activeTab ? tabs[activeTab] : (code || ''))
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const resolvedTab = tabs
+    ? (activeTab && tabs[activeTab] !== undefined ? activeTab : Object.keys(tabs)[0] ?? null)
+    : null;
+
+  const displayCode = (tabs && resolvedTab ? tabs[resolvedTab] : (code || ''))
     .replace(/\\n/g, '\n');
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(displayCode);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(displayCode);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = displayCode;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+    } catch {
+      return;
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   const getLanguage = () => {
-    if (!tabs || !activeTab) return language;
-    const tabLower = activeTab.toLowerCase();
+    if (!tabs || !resolvedTab) return language;
+    const tabLower = resolvedTab.toLowerCase();
     if (tabLower.includes('typescript') || tabLower === 'ts') return 'tsx';
     if (tabLower.includes('javascript') || tabLower === 'js') return 'javascript';
     if (tabLower === 'bash' || tabLower === 'sh' || ['pnpm', 'npm', 'yarn', 'bun'].includes(tabLower)) return 'bash';
@@ -156,7 +192,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
                     key={tab}
                     className={cn(
                       "unbrn-code-tab",
-                      activeTab === tab && "active",
+                      resolvedTab === tab && "active",
                       classNames?.tab
                     )}
                     onClick={() => setActiveTab(tab)}

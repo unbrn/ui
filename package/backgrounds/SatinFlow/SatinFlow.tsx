@@ -79,6 +79,22 @@ export const SatinFlow: React.FC<SatinFlowProps> = ({
   const timeRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
+  const speedRef = useRef(speed);
+  const scaleRef = useRef(scale);
+  const densityRef = useRef(density);
+  const noiseIntensityRef = useRef(noiseIntensity);
+  const rotationRadRef = useRef((rotation * Math.PI) / 180);
+  const twistRef = useRef(twist);
+
+  useEffect(() => {
+    speedRef.current = speed;
+    scaleRef.current = scale;
+    densityRef.current = density;
+    noiseIntensityRef.current = noiseIntensity;
+    rotationRadRef.current = (rotation * Math.PI) / 180;
+    twistRef.current = twist;
+  }, [speed, scale, density, noiseIntensity, rotation, twist]);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -259,7 +275,14 @@ export const SatinFlow: React.FC<SatinFlowProps> = ({
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    window.addEventListener('resize', resizeCanvas);
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => resizeCanvas())
+      : null;
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
     resizeCanvas();
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -273,6 +296,9 @@ export const SatinFlow: React.FC<SatinFlowProps> = ({
       window.addEventListener('mousemove', handleMouseMove);
     }
 
+    const primaryColorGL = parseColorToGL(primaryColor);
+    const secondaryColorGL = parseColorToGL(secondaryColor);
+
     let lastTime = performance.now();
 
     const render = (now: number) => {
@@ -280,7 +306,7 @@ export const SatinFlow: React.FC<SatinFlowProps> = ({
       lastTime = now;
 
       // Accumulate time based on speed setting
-      timeRef.current += delta * speed;
+      timeRef.current += delta * speedRef.current;
 
       gl.clearColor(0.0, 0.0, 0.0, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -288,25 +314,44 @@ export const SatinFlow: React.FC<SatinFlowProps> = ({
       gl.uniform1f(uTimeLoc, timeRef.current);
       gl.uniform2f(uResolutionLoc, canvas.width, canvas.height);
       gl.uniform2f(uMouseLoc, mouseRef.current.x, mouseRef.current.y);
-      gl.uniform3fv(uColor1Loc, parseColorToGL(primaryColor));
-      gl.uniform3fv(uColor2Loc, parseColorToGL(secondaryColor));
-      gl.uniform1f(uSpeedLoc, speed);
-      gl.uniform1f(uScaleLoc, scale);
-      gl.uniform1f(uDensityLoc, density);
-      gl.uniform1f(uNoiseIntensityLoc, noiseIntensity);
-      gl.uniform1f(uRotationLoc, (rotation * Math.PI) / 180.0);
-      gl.uniform1f(uTwistLoc, twist);
+      gl.uniform3fv(uColor1Loc, primaryColorGL);
+      gl.uniform3fv(uColor2Loc, secondaryColorGL);
+      gl.uniform1f(uSpeedLoc, speedRef.current);
+      gl.uniform1f(uScaleLoc, scaleRef.current);
+      gl.uniform1f(uDensityLoc, densityRef.current);
+      gl.uniform1f(uNoiseIntensityLoc, noiseIntensityRef.current);
+      gl.uniform1f(uRotationLoc, rotationRadRef.current);
+      gl.uniform1f(uTwistLoc, twistRef.current);
       gl.uniform1i(uInteractiveLoc, interactive ? 1 : 0);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-      rafRef.current = requestAnimationFrame(render);
+      if (!prefersReducedMotion && isVisible) {
+        rafRef.current = requestAnimationFrame(render);
+      } else {
+        rafRef.current = null;
+      }
     };
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let isVisible = true;
+    const visibilityObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+          if (isVisible && !prefersReducedMotion && rafRef.current === null) {
+            lastTime = performance.now();
+            rafRef.current = requestAnimationFrame(render);
+          }
+        })
+      : null;
+    visibilityObserver?.observe(container);
 
     rafRef.current = requestAnimationFrame(render);
 
     return () => {
       window.removeEventListener('resize', resizeCanvas);
+      resizeObserver?.disconnect();
+      visibilityObserver?.disconnect();
       if (interactive) {
         window.removeEventListener('mousemove', handleMouseMove);
       }
@@ -322,7 +367,7 @@ export const SatinFlow: React.FC<SatinFlowProps> = ({
       }
       canvasRef.current = null;
     };
-  }, [primaryColor, secondaryColor, speed, scale, density, noiseIntensity, rotation, interactive, twist, quality]);
+  }, [primaryColor, secondaryColor, interactive, quality]);
 
   useEffect(() => {
     if (canvasRef.current) {

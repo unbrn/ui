@@ -72,30 +72,31 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     const generatedId = useId();
     const id = customId || generatedId;
 
-    const [valueState, setValueState] = useState<number>(() => {
-      if (controlledValue !== undefined) return controlledValue;
-      if (defaultValue !== undefined) return defaultValue;
-      return min;
-    });
+    const [internalValue, setInternalValue] = useState<number>(defaultValue ?? min);
+    const valueState = controlledValue ?? internalValue;
 
     const [isDragging, setIsDragging] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
     const isChangingRef = useRef(false);
+    const valueRef = useRef(valueState);
+    const onChangeEndRef = useRef(onChangeEnd);
+    const disabledRef = useRef(disabled);
 
     useEffect(() => {
-      if (controlledValue !== undefined) {
-        setValueState(controlledValue);
-      }
-    }, [controlledValue]);
+      valueRef.current = valueState;
+      onChangeEndRef.current = onChangeEnd;
+      disabledRef.current = disabled;
+    });
 
-    const percentage = Math.min(Math.max(((valueState - min) / (max - min)) * 100, 0), 100);
+    const range = max - min;
+    const percentage = range === 0 ? 0 : Math.min(Math.max(((valueState - min) / range) * 100, 0), 100);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (disabled) return;
       const nextValue = parseFloat(e.target.value);
 
       if (controlledValue === undefined) {
-        setValueState(nextValue);
+        setInternalValue(nextValue);
       }
 
       onChange?.(nextValue);
@@ -108,29 +109,28 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     };
 
     const handleDragEnd = useCallback(() => {
-      if (disabled) return;
       setIsDragging(false);
-      if (isChangingRef.current) {
-        onChangeEnd?.(valueState);
-        isChangingRef.current = false;
+      if (isChangingRef.current && !disabledRef.current) {
+        onChangeEndRef.current?.(valueRef.current);
       }
-    }, [disabled, onChangeEnd, valueState]);
+      isChangingRef.current = false;
+    }, []);
 
     useEffect(() => {
+      if (!isDragging) return;
+
       const handleGlobalMouseUp = () => {
-        if (isDragging) {
-          handleDragEnd();
-        }
+        handleDragEnd();
       };
 
-      if (isDragging) {
-        window.addEventListener('mouseup', handleGlobalMouseUp);
-        window.addEventListener('touchend', handleGlobalMouseUp);
-      }
+      window.addEventListener('mouseup', handleGlobalMouseUp);
+      window.addEventListener('touchend', handleGlobalMouseUp);
+      window.addEventListener('blur', handleGlobalMouseUp);
 
       return () => {
         window.removeEventListener('mouseup', handleGlobalMouseUp);
         window.removeEventListener('touchend', handleGlobalMouseUp);
+        window.removeEventListener('blur', handleGlobalMouseUp);
       };
     }, [isDragging, handleDragEnd]);
 

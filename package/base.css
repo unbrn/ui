@@ -1,6 +1,7 @@
 :root,
 :root[data-theme="light"] {
     --font-sans: "Bricolage Grotesque", sans-serif;
+    --font-serif: Georgia, "Times New Roman", serif;
     --font-mono: "JetBrains Mono", monospace;
 
     /* Base theme colors */
@@ -117,11 +118,13 @@ html {
         opacity 0.25s var(--transition-curve);
 }
 
-:is(.unbrn-btn, .unbrn-input-container, .unbrn-select-trigger, .unbrn-textarea-container):hover:not(:disabled):not(.unbrn-input-container-disabled):not(.unbrn-select-trigger-disabled):not(.unbrn-textarea-container-disabled) {
+/* Hover-lift / press-scale click effect: Button only.
+   Input, Select and Textarea intentionally stay static on hover/click. */
+.unbrn-btn:hover:not(:disabled) {
     transform: translateY(-1px);
 }
 
-:is(.unbrn-btn, .unbrn-input-container, .unbrn-select-trigger, .unbrn-textarea-container):active:not(:disabled):not(.unbrn-input-container-disabled):not(.unbrn-select-trigger-disabled):not(.unbrn-textarea-container-disabled) {
+.unbrn-btn:active:not(:disabled) {
     transform: translateY(0) scale(0.985);
 }
 
@@ -132,4 +135,25 @@ html {
 .unbrn-glass {
     -webkit-backdrop-filter: blur(20px) saturate(140%);
     backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Visible keyboard focus baseline. :where() keeps specificity at zero so
+   component-level focus styles always win when defined. */
+:where(.unbrn-btn, .unbrn-select-trigger, .unbrn-switch-track, .unbrn-checkbox-input, .unbrn-modal-close, .unbrn-toast-close, .unbrn-code-copy-btn, .unbrn-code-tab, .unbrn-color-picker-trigger, .unbrn-color-picker-format-btn, .unbrn-color-picker-eyedropper-btn, .unbrn-dropzone-file-remove):focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

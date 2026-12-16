@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, forwardRef, useId } from 'react';
+import React, { useState, useEffect, forwardRef, useId, useRef } from 'react';
 import { cn } from '../../lib/utils';
 import './Switch.css';
 import { getAccentVariables } from '../../lib/colors';
@@ -15,6 +15,7 @@ export interface SwitchProps {
   variant?: 'filled' | 'outlined' | 'duo';
   size?: 1 | 2 | 3;
   className?: string;
+  style?: React.CSSProperties;
   id?: string;
   accentColor?: string;
   classNames?: {
@@ -39,6 +40,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
   (
     {
       className,
+      style,
       label,
       description,
       variant = 'filled',
@@ -57,17 +59,18 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
     const generatedId = useId();
     const resolvedId = id || generatedId;
 
-    const [isChecked, setIsChecked] = useState(controlledChecked ?? defaultChecked ?? false);
+    const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
+    const isChecked = controlledChecked ?? internalChecked;
     const [isAnimating, setIsAnimating] = useState(false);
+    const prevCheckedRef = useRef(isChecked);
 
     useEffect(() => {
-      if (controlledChecked !== undefined) {
-        setIsChecked(controlledChecked);
-        setIsAnimating(true);
-        const timer = setTimeout(() => setIsAnimating(false), 400);
-        return () => clearTimeout(timer);
-      }
-    }, [controlledChecked]);
+      if (prevCheckedRef.current === isChecked) return;
+      prevCheckedRef.current = isChecked;
+      setIsAnimating(true);
+      const timer = setTimeout(() => setIsAnimating(false), 400);
+      return () => clearTimeout(timer);
+    }, [isChecked]);
 
     const handleToggle = () => {
       if (disabled) return;
@@ -75,20 +78,10 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
       const nextChecked = !isChecked;
 
       if (controlledChecked === undefined) {
-        setIsChecked(nextChecked);
-        setIsAnimating(true);
-        setTimeout(() => setIsAnimating(false), 400);
+        setInternalChecked(nextChecked);
       }
 
       onChange?.(nextChecked);
-    };
-
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-      if (disabled) return;
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-        handleToggle();
-      }
     };
 
     const resolvedSize = size === 1 ? 'sm' : size === 3 ? 'lg' : 'default';
@@ -101,7 +94,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
           isAnimating && (isChecked ? "unbrn-switch-jar-on" : "unbrn-switch-jar-off"),
           classNames?.root
         )}
-        style={{ ...styles?.root, ...accentStyle }}
+        style={{ ...styles?.root, ...accentStyle, ...style }}
       >
         <div
           className={cn(
@@ -122,7 +115,6 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
               aria-labelledby={label ? `${resolvedId}-label` : undefined}
               aria-describedby={description ? `${resolvedId}-desc` : undefined}
               disabled={disabled}
-              onKeyDown={handleKeyDown}
               className={cn(
                 "unbrn-switch-track",
                 `unbrn-switch-track-${variant}`,

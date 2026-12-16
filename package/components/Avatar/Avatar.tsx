@@ -1,3 +1,5 @@
+"use client";
+
 import React, { forwardRef } from 'react';
 import { User } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -45,7 +47,8 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
     },
     ref
   ) => {
-    const [hasError, setHasError] = React.useState(false);
+    const [errorSrc, setErrorSrc] = React.useState<string | null>(null);
+    const hasError = !!src && errorSrc === src;
 
     const resolvedSize = size === 1 ? 'xs' : size === 2 ? 'sm' : size === 4 ? 'lg' : size === 5 ? 'xl' : 'md';
     const accentStyle = getAccentVariables(accentColor);
@@ -72,14 +75,14 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
               loading="lazy"
               className={cn("unbrn-avatar-img", classNames?.image)}
               style={styles?.image}
-              onError={() => setHasError(true)}
+              onError={() => setErrorSrc(src || null)}
             />
           ) : (
             <div
               className={cn("unbrn-avatar-fallback", classNames?.fallback)}
               style={styles?.fallback}
             >
-              {fallback || <User size={20} />}
+              {fallback || <User size={size === 1 ? 12 : size === 2 ? 16 : size === 4 ? 24 : size === 5 ? 28 : 20} />}
             </div>
           )}
         </div>
@@ -115,7 +118,9 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
     },
     ref
   ) => {
-    const childrenArray = React.Children.toArray(children).filter(React.isValidElement);
+    const childrenArray = React.Children.toArray(children).filter(
+      React.isValidElement<Partial<AvatarProps>>
+    ) as React.ReactElement<Partial<AvatarProps>>[];
     const totalCount = childrenArray.length;
     const limit = max !== undefined ? max : totalCount;
     const displayedChildren = childrenArray.slice(0, limit);
@@ -128,17 +133,15 @@ export const AvatarGroup = forwardRef<HTMLDivElement, AvatarGroupProps>(
         className={cn('unbrn-avatar-group', className)}
       >
         <div className="unbrn-avatar-group-list" style={{ display: 'flex', flexDirection: 'row-reverse' }}>
-          {displayedChildren.reverse().map((child, index) => {
-            const element = child as React.ReactElement<any>;
-            return React.cloneElement(element, {
-              key: index,
+          {[...displayedChildren].reverse().map((element) =>
+            React.cloneElement(element, {
               size,
               className: cn(
                 element.props.className,
                 'unbrn-avatar-group-item'
               )
-            });
-          })}
+            })
+          )}
         </div>
         {remainingCount > 0 && (
           <span className="unbrn-avatar-group-remaining" style={{

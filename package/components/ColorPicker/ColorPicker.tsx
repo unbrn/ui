@@ -284,7 +284,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
       variant = 'filled',
       size = 2,
       position: controlledPosition,
-      align = 'left',
+      align,
       id,
       accentColor,
       showEyeDropper = true,
@@ -423,6 +423,21 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
     }, [controlledPosition]);
 
     useEffect(() => {
+      if (align) {
+        setPopoverAlign(align);
+      }
+    }, [align]);
+
+    useEffect(() => {
+      if (!isOpen) return;
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') setIsOpen(false);
+      };
+      document.addEventListener('keydown', handleEscape);
+      return () => document.removeEventListener('keydown', handleEscape);
+    }, [isOpen]);
+
+    useEffect(() => {
       if (isOpen && triggerRef.current) {
         if (!controlledPosition) {
           const rect = triggerRef.current.getBoundingClientRect();
@@ -531,6 +546,19 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
       setTextInputValue(formatColorString(color, nextFormat, alpha));
     };
 
+    const applySvValue = (s: number, v: number) => {
+      const clampedS = Math.min(100, Math.max(0, s));
+      const clampedV = Math.min(100, Math.max(0, v));
+      const newHex = getCombinedHex(hsv.h, clampedS, clampedV, alpha);
+
+      setHsv(prev => ({ ...prev, s: clampedS, v: clampedV }));
+      if (controlledValue === undefined) {
+        setColor(newHex);
+      }
+      setTextInputValue(formatColorString(newHex, inputFormat, alpha));
+      onChange?.(newHex);
+    };
+
     const updateSvFromCoords = (clientX: number, clientY: number) => {
       if (!svPanelRef.current) return;
       const rect = svPanelRef.current.getBoundingClientRect();
@@ -540,14 +568,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
       const s = Math.round((x / rect.width) * 100);
       const v = Math.round(100 - (y / rect.height) * 100);
 
-      const newHex = getCombinedHex(hsv.h, s, v, alpha);
-
-      setHsv(prev => ({ ...prev, s, v }));
-      if (controlledValue === undefined) {
-        setColor(newHex);
-      }
-      setTextInputValue(formatColorString(newHex, inputFormat, alpha));
-      onChange?.(newHex);
+      applySvValue(s, v);
     };
 
     const handleSvStart = (e: React.MouseEvent | React.TouchEvent) => {
@@ -656,8 +677,29 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(
               <div
                 ref={svPanelRef}
                 className="unbrn-color-picker-sv-panel"
+                tabIndex={disabled ? -1 : 0}
+                role="slider"
+                aria-label="Saturation and brightness"
+                aria-valuetext={`Saturation ${hsv.s}%, Brightness ${hsv.v}%`}
                 onMouseDown={handleSvStart}
                 onTouchStart={handleSvStart}
+                onKeyDown={(e) => {
+                  if (disabled) return;
+                  const stepSize = e.shiftKey ? 10 : 2;
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    applySvValue(hsv.s - stepSize, hsv.v);
+                  } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    applySvValue(hsv.s + stepSize, hsv.v);
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    applySvValue(hsv.s, hsv.v + stepSize);
+                  } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    applySvValue(hsv.s, hsv.v - stepSize);
+                  }
+                }}
               >
                 <canvas
                   ref={canvasRef}

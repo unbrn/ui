@@ -306,7 +306,14 @@ export const Arcade: React.FC<ArcadeProps> = ({
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    window.addEventListener('resize', resizeCanvas);
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => resizeCanvas())
+      : null;
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
     resizeCanvas();
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -341,13 +348,32 @@ export const Arcade: React.FC<ArcadeProps> = ({
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-      rafRef.current = requestAnimationFrame(render);
+      if (!prefersReducedMotion && isVisible) {
+        rafRef.current = requestAnimationFrame(render);
+      } else {
+        rafRef.current = null;
+      }
     };
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let isVisible = true;
+    const visibilityObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+          if (isVisible && !prefersReducedMotion && rafRef.current === null) {
+            lastTime = performance.now();
+            rafRef.current = requestAnimationFrame(render);
+          }
+        })
+      : null;
+    visibilityObserver?.observe(container);
 
     rafRef.current = requestAnimationFrame(render);
 
     return () => {
       window.removeEventListener('resize', resizeCanvas);
+      resizeObserver?.disconnect();
+      visibilityObserver?.disconnect();
       if (interactive) {
         window.removeEventListener('mousemove', handleMouseMove);
       }
