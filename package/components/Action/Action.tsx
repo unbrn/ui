@@ -125,12 +125,22 @@ export const Action = forwardRef<HTMLDivElement, ActionProps>(
         }
       };
 
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+        if (controlledVisible === undefined) {
+          setIsOpen(false);
+        }
+        onVisibleChange?.(false);
+      };
+
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
 
       return () => {
         document.removeEventListener('mousedown', handleClickOutside);
         document.removeEventListener('touchstart', handleClickOutside);
+        document.removeEventListener('keydown', handleEscape);
       };
     }, [isOpenVisible, controlledVisible, onVisibleChange]);
 
@@ -231,9 +241,14 @@ export const Action = forwardRef<HTMLDivElement, ActionProps>(
                       <a
                         key={item.id || index}
                         href={item.href}
-                        style={{ textDecoration: 'none', display: 'block', width: '100%' }}
+                        onClick={(e) => handleItemClick(e, item)}
+                        className={itemClassName}
+                        style={itemStyle}
                       >
-                        {buttonElement}
+                        {item.icon && (
+                          <span className="unbrn-btn-icon-left">{item.icon}</span>
+                        )}
+                        {item.label}
                       </a>
                     );
                   }

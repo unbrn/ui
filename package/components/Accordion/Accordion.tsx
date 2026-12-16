@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import './Accordion.css';
@@ -53,6 +53,7 @@ export const Accordion: React.FC<AccordionProps> = ({
   ...rest
 }) => {
   const [openItems, setOpenItems] = useState<string[]>([]);
+  const baseId = useId();
 
   const toggleItem = (id: string) => {
     if (allowMultiple) {
@@ -94,10 +95,12 @@ export const Accordion: React.FC<AccordionProps> = ({
             data-state={isOpen ? 'open' : 'closed'}
           >
             <button
+              id={`${baseId}-${item.id}-trigger`}
               className={cn("unbrn-accordion-header", classNames?.header)}
               style={styles?.header}
               onClick={() => toggleItem(item.id)}
               aria-expanded={isOpen}
+              aria-controls={`${baseId}-${item.id}-panel`}
             >
               <div className="unbrn-accordion-header-content">
                 {item.icon && (
@@ -131,6 +134,9 @@ export const Accordion: React.FC<AccordionProps> = ({
               </span>
             </button>
             <div
+              id={`${baseId}-${item.id}-panel`}
+              role="region"
+              aria-labelledby={`${baseId}-${item.id}-trigger`}
               className={cn("unbrn-accordion-content-wrapper", classNames?.content)}
               style={styles?.content}
             >

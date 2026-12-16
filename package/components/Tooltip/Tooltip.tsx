@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, forwardRef } from 'react';
+import React, { useState, forwardRef, useId, useEffect } from 'react';
 import { cn } from '../../lib/utils';
 import './Tooltip.css';
 import { getAccentVariables } from '../../lib/colors';
@@ -47,15 +47,27 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
     ref
   ) => {
     const [isHovered, setIsHovered] = useState(false);
+    const tooltipId = useId();
     const showTooltip = (controlledVisible !== undefined ? controlledVisible : isHovered) && !disabled;
     const accentStyle = getAccentVariables(accentColor);
     const displayChildren = children;
+
+    useEffect(() => {
+      if (!showTooltip || controlledVisible !== undefined) return;
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setIsHovered(false);
+      };
+      document.addEventListener('keydown', handleEscape);
+      return () => document.removeEventListener('keydown', handleEscape);
+    }, [showTooltip, controlledVisible]);
 
     if (!displayChildren) {
       if (!showTooltip) return null;
       return (
         <div
           ref={ref}
+          id={tooltipId}
+          role="tooltip"
           className={cn(
             "unbrn-tooltip-bubble",
             "unbrn-tooltip-bubble-standalone",
@@ -86,12 +98,15 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
         <div
           className={cn("unbrn-tooltip-trigger", classNames?.trigger)}
           style={styles?.trigger}
+          aria-describedby={showTooltip ? tooltipId : undefined}
         >
           {displayChildren}
         </div>
 
         {showTooltip && (
           <div
+            id={tooltipId}
+            role="tooltip"
             className={cn(
               "unbrn-tooltip-bubble",
               `unbrn-tooltip-bubble-${position}`,

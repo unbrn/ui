@@ -75,12 +75,13 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const containerRef = React.useRef<HTMLDivElement>(null);
     const accentStyle = getAccentVariables(accentColor);
 
-    const [currentLength, setCurrentLength] = React.useState(
-      (value?.toString() || defaultValue?.toString() || "").length
+    const [internalLength, setInternalLength] = React.useState(
+      (defaultValue?.toString() || "").length
     );
+    const currentLength = value !== undefined ? value.length : internalLength;
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      setCurrentLength(e.target.value.length);
+      setInternalLength(e.target.value.length);
       onChange?.(e);
     };
 
@@ -100,7 +101,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         const currentY = 'touches' in moveEvent ? moveEvent.touches[0].pageY : moveEvent.pageY;
         const deltaY = currentY - startY;
         if (containerRef.current) {
-          containerRef.current.style.height = `${startHeight + deltaY}px`;
+          const nextHeight = Math.max(120, startHeight + deltaY);
+          containerRef.current.style.height = `${nextHeight}px`;
         }
       };
 
@@ -155,6 +157,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             id={id}
             disabled={disabled}
             maxLength={maxLength}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={[
+              error ? `${id}-error` : undefined,
+              description && !error ? `${id}-description` : undefined,
+            ].filter(Boolean).join(' ') || undefined}
             onChange={handleChange}
             value={value}
             defaultValue={defaultValue}
@@ -179,8 +186,24 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             <div
               className={cn("unbrn-textarea-drag", classNames?.dragIndicator)}
               style={styles?.dragIndicator}
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label="Resize textarea"
+              aria-disabled={disabled || undefined}
+              tabIndex={disabled ? -1 : 0}
               onMouseDown={handleResizeStart}
               onTouchStart={handleResizeStart}
+              onKeyDown={(e) => {
+                if (disabled || !containerRef.current) return;
+                const currentHeight = containerRef.current.offsetHeight;
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  containerRef.current.style.height = `${currentHeight + 16}px`;
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  containerRef.current.style.height = `${Math.max(120, currentHeight - 16)}px`;
+                }
+              }}
             >
               <span>DRAG</span>
               <div className="unbrn-textarea-drag-circle" />
@@ -190,6 +213,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         {description && !error && (
           <p
+            id={`${id}-description`}
             className={cn("unbrn-textarea-description", classNames?.description)}
             style={styles?.description}
           >
@@ -199,6 +223,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         {error && (
           <span
+            id={`${id}-error`}
+            role="alert"
             className={cn("unbrn-textarea-error-message", classNames?.error)}
             style={styles?.error}
           >

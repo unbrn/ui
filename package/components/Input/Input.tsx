@@ -97,41 +97,44 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const resolvedSize = size === 1 ? 'sm' : size === 3 ? 'lg' : 'default';
     const accentStyle = getAccentVariables(accentColor);
     const internalRef = useRef<HTMLInputElement>(null);
-    const inputRef = (ref as React.RefObject<HTMLInputElement>) || internalRef;
+
+    const setRefs = useCallback(
+      (node: HTMLInputElement | null) => {
+        internalRef.current = node;
+        if (typeof ref === 'function') {
+          ref(node);
+        } else if (ref) {
+          (ref as React.RefObject<HTMLInputElement | null>).current = node;
+        }
+      },
+      [ref]
+    );
 
     const isNumber = type === 'number';
 
-    const triggerChange = useCallback(
-      (input: HTMLInputElement, nextVal: string) => {
-        const tracker = (input as unknown as { _valueTracker?: { setValue: (v: string) => void } })
-          ._valueTracker;
-        if (tracker) {
-          tracker.setValue(input.value);
-        }
-        const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype,
-          'value'
-        )?.set;
-        if (nativeInputValueSetter) {
-          nativeInputValueSetter.call(input, nextVal);
-        } else {
-          input.value = nextVal;
-        }
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-        if (onChange) {
-          onChange({
-            target: input,
-            currentTarget: input,
-          } as unknown as React.ChangeEvent<HTMLInputElement>);
-        }
-      },
-      [onChange]
-    );
+    const triggerChange = useCallback((input: HTMLInputElement, nextVal: string) => {
+      const tracker = (input as unknown as { _valueTracker?: { setValue: (v: string) => void } })
+        ._valueTracker;
+      if (tracker) {
+        tracker.setValue(input.value);
+      }
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value'
+      )?.set;
+      if (nativeInputValueSetter) {
+        nativeInputValueSetter.call(input, nextVal);
+      } else {
+        input.value = nextVal;
+      }
+      // React's onChange is driven by the native 'input' event, so dispatching
+      // only that event invokes the handler exactly once.
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, []);
 
     const handleStep = useCallback(
       (direction: 'up' | 'down') => {
-        const input = inputRef.current;
+        const input = internalRef.current;
         if (!input || disabled || readOnly) return;
 
         const currentVal = parseFloat(input.value) || 0;
@@ -145,8 +148,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         triggerChange(input, String(clampedVal));
         input.focus();
       },
-      [disabled, readOnly, step, min, max, inputRef, triggerChange]
+      [disabled, readOnly, step, min, max, triggerChange]
     );
+
+    const descriptionId = `${resolvedId}-description`;
+    const errorId = `${resolvedId}-error`;
+    const describedBy = [error ? errorId : undefined, description && !error ? descriptionId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
     return (
       <div
@@ -187,7 +196,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
 
           <input
-            ref={inputRef}
+            ref={setRefs}
             id={resolvedId}
             disabled={disabled}
             readOnly={readOnly}
@@ -195,6 +204,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             value={value}
             defaultValue={defaultValue}
             onChange={onChange}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
             placeholder={placeholder}
             min={isNumber ? min : undefined}
             max={isNumber ? max : undefined}
@@ -289,6 +300,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         {description && !error && (
           <p
+            id={descriptionId}
             className={cn("unbrn-input-description", classNames?.description)}
             style={styles?.description}
           >
@@ -298,6 +310,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         {error && (
           <span
+            id={errorId}
+            role="alert"
             className={cn("unbrn-input-error-message", classNames?.error)}
             style={styles?.error}
           >

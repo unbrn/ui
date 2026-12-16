@@ -1,4 +1,4 @@
-import React, { forwardRef, useId, useState, useEffect } from 'react';
+import React, { forwardRef, useId, useState, useEffect, useRef } from 'react';
 import { cn } from '../../lib/utils';
 import './Checkbox.css';
 import { getAccentVariables } from '../../lib/colors';
@@ -61,23 +61,22 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     const generatedId = useId();
     const resolvedId = id || generatedId;
 
-    const [isChecked, setIsChecked] = useState(controlledChecked ?? defaultChecked ?? false);
+    const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
+    const isChecked = controlledChecked ?? internalChecked;
     const [isAnimating, setIsAnimating] = useState(false);
+    const prevCheckedRef = useRef(isChecked);
 
     useEffect(() => {
-      if (controlledChecked !== undefined) {
-        setIsChecked(controlledChecked);
-        setIsAnimating(true);
-        const timer = setTimeout(() => setIsAnimating(false), 400);
-        return () => clearTimeout(timer);
-      }
-    }, [controlledChecked]);
+      if (prevCheckedRef.current === isChecked) return;
+      prevCheckedRef.current = isChecked;
+      setIsAnimating(true);
+      const timer = setTimeout(() => setIsAnimating(false), 400);
+      return () => clearTimeout(timer);
+    }, [isChecked]);
 
     const handleToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (controlledChecked === undefined) {
-        setIsChecked(e.target.checked);
-        setIsAnimating(true);
-        setTimeout(() => setIsAnimating(false), 400);
+        setInternalChecked(e.target.checked);
       }
       onChange?.(e);
     };
@@ -112,6 +111,11 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               defaultChecked={defaultChecked}
               onChange={handleToggle}
               disabled={disabled}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={[
+                error ? `${resolvedId}-error` : undefined,
+                description ? `${resolvedId}-description` : undefined,
+              ].filter(Boolean).join(' ') || undefined}
               className="unbrn-checkbox-input"
             />
             <div
@@ -156,6 +160,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               )}
               {description && (
                 <p
+                  id={`${resolvedId}-description`}
                   className={cn("unbrn-checkbox-description", classNames?.description)}
                   style={styles?.description}
                 >
@@ -167,6 +172,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         </div>
         {error && (
           <span
+            id={`${resolvedId}-error`}
+            role="alert"
             className={cn("unbrn-checkbox-error-message", classNames?.error)}
             style={styles?.error}
           >

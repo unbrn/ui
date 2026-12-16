@@ -1,5 +1,5 @@
 import React from 'react';
-import { ToastProvider, useToast } from '../../../package/components/Toast/Toast';
+import { ToastProvider, useToast, type ToastPosition } from '../../../package/components/Toast/Toast';
 import { Button } from '../../../package/components/Button/Button';
 import { Showcase } from '../../components/layout/Showcase';
 import { CodeBlock } from '../../../package/components/CodeBlock/CodeBlock';
@@ -117,7 +117,7 @@ const PersistentDemo: React.FC = () => {
   );
 };
 
-const DemoProvider: React.FC<{ children: React.ReactNode; position?: any }> = ({ children, position }) => (
+const DemoProvider: React.FC<{ children: React.ReactNode; position?: ToastPosition }> = ({ children, position }) => (
   <ToastProvider position={position || 'bottom-right'}>
     {children}
   </ToastProvider>

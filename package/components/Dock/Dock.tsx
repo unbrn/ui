@@ -40,7 +40,7 @@ export interface DockProps {
 }
 
 export const Dock: React.FC<DockProps> = ({
-  variant = 'outlined',
+  variant,
   isMenuOpen = false,
   onMenuToggle,
   showMenuToggle = true,
@@ -48,7 +48,7 @@ export const Dock: React.FC<DockProps> = ({
   position = 'bottom',
   className,
   buttonSize = 3,
-  buttonVariant = "duo",
+  buttonVariant,
   buttonAccentColor,
   accentColor,
   classNames,
@@ -57,7 +57,9 @@ export const Dock: React.FC<DockProps> = ({
   children
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const resolvedVariant = buttonVariant || (variant === 'filled' ? 'filled' : 'outlined');
+  // Explicit buttonVariant wins; otherwise derive from `variant` when given;
+  // the historical default (duo buttons) is preserved when neither is passed.
+  const resolvedVariant = buttonVariant ?? (variant ? (variant === 'filled' ? 'filled' : 'outlined') : 'duo');
   const resolvedAccentColor = buttonAccentColor || accentColor;
   const accentStyle = getAccentVariables(accentColor);
 
@@ -77,6 +79,7 @@ export const Dock: React.FC<DockProps> = ({
         {showMenuToggle && (
           <Button
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            tabIndex={isCollapsed ? -1 : 0}
             className={cn('unbrn-dock-trigger', isMenuOpen && 'unbrn-open', classNames?.trigger)}
             style={styles?.trigger}
             onClick={onMenuToggle}
@@ -96,6 +99,7 @@ export const Dock: React.FC<DockProps> = ({
         {showHideToggle && (
           <Button
             aria-label="Collapse dock"
+            tabIndex={isCollapsed ? -1 : 0}
             className={cn("unbrn-dock-collapse-btn", classNames?.collapseBtn)}
             style={styles?.collapseBtn}
             onClick={() => setIsCollapsed(true)}
@@ -116,6 +120,8 @@ export const Dock: React.FC<DockProps> = ({
       {showHideToggle && (
         <Button
           aria-label="Expand dock"
+          tabIndex={isCollapsed ? 0 : -1}
+          aria-hidden={!isCollapsed || undefined}
           className={cn("unbrn-dock-expand-btn", classNames?.expandBtn)}
           style={styles?.expandBtn}
           onClick={() => setIsCollapsed(false)}

@@ -70,6 +70,9 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+// useToast is part of the public API of this entry point (see package.json "./Toast" export),
+// alongside the ToastProvider component, so the fast-refresh-only-component rule is waived here.
+/* eslint-disable-next-line react-refresh/only-export-components */
 export const useToast = (): ToastContextValue => {
   const ctx = useContext(ToastContext);
   if (!ctx) {
@@ -103,41 +106,90 @@ const ToastItem: React.FC<ToastItemProps> = ({ data, onDismiss, position }) => {
   } = data;
 
   const [exiting, setExiting] = useState(false);
-  const [progress, setProgress] = useState(100);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const startRef = useRef(Date.now());
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startRef = useRef(0);
+  const deadlineRef = useRef(0);
+  const remainingRef = useRef(duration);
+  const pausedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const fromDirection = position.startsWith('top') ? 'unbrn-toast-from-top' : 'unbrn-toast-from-bottom';
 
+  const stopTimers = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  }, []);
+
   const dismiss = useCallback(() => {
     setExiting(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    setTimeout(() => onDismiss(id), 250);
-  }, [id, onDismiss]);
+    stopTimers();
+    if (!exitTimerRef.current) {
+      exitTimerRef.current = setTimeout(() => onDismiss(id), 250);
+    }
+  }, [id, onDismiss, stopTimers]);
+
+  const tickRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    tickRef.current = () => {
+      const remainingMs = deadlineRef.current - Date.now();
+      const pct = duration > 0 ? Math.max(0, Math.min(100, (remainingMs / duration) * 100)) : 0;
+      if (progressBarRef.current) {
+        progressBarRef.current.style.width = `${pct}%`;
+      }
+      if (remainingMs > 0 && !pausedRef.current) {
+        rafRef.current = requestAnimationFrame(() => tickRef.current());
+      } else {
+        rafRef.current = null;
+      }
+    };
+  });
+
+  const startCountdown = useCallback(() => {
+    const now = Date.now();
+    startRef.current = now;
+    deadlineRef.current = now + remainingRef.current;
+    timerRef.current = setTimeout(dismiss, remainingRef.current);
+    rafRef.current = requestAnimationFrame(() => tickRef.current());
+  }, [dismiss]);
 
   useEffect(() => {
     if (duration <= 0) return;
-
-    startRef.current = Date.now();
-    timerRef.current = setTimeout(dismiss, duration);
-
-    const tick = () => {
-      const elapsed = Date.now() - startRef.current;
-      const remaining = Math.max(0, 100 - (elapsed / duration) * 100);
-      setProgress(remaining);
-      if (remaining > 0) {
-        rafRef.current = requestAnimationFrame(tick);
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-
+    remainingRef.current = duration;
+    pausedRef.current = false;
+    startCountdown();
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      stopTimers();
     };
-  }, [duration, dismiss]);
+  }, [duration, startCountdown, stopTimers]);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+      stopTimers();
+    };
+  }, [stopTimers]);
+
+  const pauseTimer = () => {
+    if (duration <= 0 || pausedRef.current) return;
+    pausedRef.current = true;
+    remainingRef.current = Math.max(0, deadlineRef.current - Date.now());
+    stopTimers();
+  };
+
+  const resumeTimer = () => {
+    if (duration <= 0 || !pausedRef.current) return;
+    pausedRef.current = false;
+    startCountdown();
+  };
 
   const accentStyle = getAccentVariables(accentColor);
 
@@ -155,6 +207,10 @@ const ToastItem: React.FC<ToastItemProps> = ({ data, onDismiss, position }) => {
       )}
       style={{ ...style, ...accentStyle, ...styles?.root }}
       role="alert"
+      onMouseEnter={pauseTimer}
+      onMouseLeave={resumeTimer}
+      onFocus={pauseTimer}
+      onBlur={resumeTimer}
     >
       {icon && (
         <div
@@ -199,8 +255,9 @@ const ToastItem: React.FC<ToastItemProps> = ({ data, onDismiss, position }) => {
 
       {duration > 0 && (
         <div
+          ref={progressBarRef}
           className={cn('unbrn-toast-progress', classNames?.progress)}
-          style={{ width: `${progress}%`, ...styles?.progress }}
+          style={{ width: '100%', ...styles?.progress }}
         />
       )}
     </div>
@@ -241,8 +298,13 @@ export const ToastProvider = forwardRef<HTMLDivElement, ToastContainerProps>(
       setToasts([]);
     }, []);
 
+    const contextValue = React.useMemo(
+      () => ({ toast, dismiss, dismissAll }),
+      [toast, dismiss, dismissAll]
+    );
+
     return (
-      <ToastContext.Provider value={{ toast, dismiss, dismissAll }}>
+      <ToastContext.Provider value={contextValue}>
         {children}
         {toasts.length > 0 && (
           <div
