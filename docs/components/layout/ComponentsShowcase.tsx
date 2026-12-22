@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../../package/components/Button/Button';
 import { Avatar } from '../../../package/components/Avatar/Avatar';
 import { Badge } from '../../../package/components/Badge/Badge';
-import { CheckCircle2, ChevronDown } from 'lucide-react';
+import { CheckCircle2, ChevronDown, X } from 'lucide-react';
 import { LiquidChrome } from '../../../package/backgrounds/LiquidChrome/LiquidChrome';
 import { LumenBeam } from '../../../package/backgrounds/LumenBeam/LumenBeam';
 import { SatinFlow } from '../../../package/backgrounds/SatinFlow/SatinFlow';
@@ -47,6 +47,17 @@ export const ComponentCard = ({
       </div>
     </Link>
   );
+};
+
+const previewPanel: React.CSSProperties = {
+  display: 'flex',
+  gap: '10px',
+  padding: '12px',
+  border: '1px solid var(--border-color)',
+  borderRadius: '12px',
+  background: 'var(--bg-glass)',
+  backdropFilter: 'blur(10px)',
+  boxShadow: '0 8px 20px rgba(0,0,0,0.1)',
 };
 
 export const PREVIEWS: Record<string, React.ReactNode> = {
@@ -311,6 +322,22 @@ export const PREVIEWS: Record<string, React.ReactNode> = {
       <div style={{ flex: 1, height: '4px', background: 'var(--border-color)', borderRadius: '2px' }}></div>
     </div>
   ),
+  Modal: (
+    <div aria-hidden="true" style={{ ...previewPanel, width: '148px', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ width: '48px', height: '5px', background: 'var(--text-main)', borderRadius: '3px' }} />
+        <X size={12} color="var(--text-muted)" />
+      </div>
+      <div style={{ display: 'grid', gap: '5px' }}>
+        <div style={{ height: '4px', background: 'var(--border-color)', borderRadius: '2px' }} />
+        <div style={{ width: '70%', height: '4px', background: 'var(--border-color)', borderRadius: '2px' }} />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', marginTop: '4px' }}>
+        <div style={{ width: '32px', height: '14px', border: '1px solid var(--border-color)', borderRadius: '5px' }} />
+        <div style={{ width: '36px', height: '14px', background: 'var(--accent-color)', borderRadius: '5px' }} />
+      </div>
+    </div>
+  ),
   Select: (
     <div style={{
       width: '140px',
@@ -397,6 +424,23 @@ export const PREVIEWS: Record<string, React.ReactNode> = {
         <div style={{ width: '60%', height: '4px', background: 'var(--accent-color)', borderRadius: '2px', position: 'absolute', left: 0 }}></div>
         <div style={{ width: '15px', height: '10px', borderRadius: '100px', background: 'var(--accent-color)', position: 'absolute', left: '60%', transform: 'translateX(-50%)' }}></div>
       </div>
+    </div>
+  ),
+  Toast: (
+    <div aria-hidden="true" style={{
+      ...previewPanel,
+      width: '156px',
+      alignItems: 'center',
+      position: 'relative',
+      overflow: 'hidden',
+    }}>
+      <CheckCircle2 size={16} color="var(--accent-color)" />
+      <div style={{ flex: 1, display: 'grid', gap: '5px' }}>
+        <div style={{ width: '60%', height: '4px', background: 'var(--text-main)', borderRadius: '2px' }} />
+        <div style={{ height: '4px', background: 'var(--border-color)', borderRadius: '2px' }} />
+      </div>
+      <X size={12} color="var(--text-muted)" />
+      <div style={{ position: 'absolute', bottom: 0, left: 0, width: '60%', height: '2px', background: 'var(--accent-color)', opacity: 0.5 }} />
     </div>
   ),
   Tooltip: (
