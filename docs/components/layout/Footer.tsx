@@ -1,4 +1,5 @@
 import React from 'react'
+import { BrandCredit } from './BrandCredit'
 import './Footer.css'
 
 const DiscordIcon = () => (
@@ -126,6 +127,7 @@ export const Footer: React.FC<FooterProps> = ({
             {defaultCopyright}
           </span>
         )}
+        <BrandCredit />
       </div>
     </footer>
   )
