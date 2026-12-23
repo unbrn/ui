@@ -1,5 +1,31 @@
-<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="1024" height="1024" rx="320" fill="#0A0A0A"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M249 354.203C249 296.101 296.101 249 354.203 249C412.305 249 459.406 296.101 459.406 354.203V529.533C459.406 634.667 544.636 719.895 649.773 719.895C658.421 719.895 666.935 719.319 675.277 718.202C630.423 753.763 573.695 775 512.008 775C366.753 775 249 657.251 249 512V354.203Z" fill="white"/>
-<path d="M535.977 368.511C535.977 302.507 589.484 249 655.489 249C721.493 249 775 302.507 775 368.511V516.545C775 582.55 721.493 636.057 655.489 636.057C589.484 636.057 535.977 582.55 535.977 516.545V368.511Z" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <radialGradient id="surface" cx="0" cy="0" r="1.05" gradientTransform="matrix(985 922 -922 985 53 48)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#414143"/>
+      <stop offset=".53" stop-color="#1C1C1E"/>
+      <stop offset="1" stop-color="#08080A"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="64" y1="36" x2="948" y2="986" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A6A6A9"/>
+      <stop offset=".32" stop-color="#4E4E51"/>
+      <stop offset=".57" stop-color="#151517"/>
+      <stop offset=".78" stop-color="#303033"/>
+      <stop offset="1" stop-color="#A1A1A3"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="500" y2="526" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#F6F6F7"/>
+      <stop offset="1" stop-color="#D9D9DC"/>
+    </linearGradient>
+    <linearGradient id="secondary" x1="280" y1="130" x2="526" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6D6D70"/>
+      <stop offset="0.5" stop-color="#D9D9DC"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="1018" height="1018" rx="355" fill="url(#surface)" stroke="url(#rim)" stroke-width="6"/>
+  <g transform="translate(249 249)">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M0 105.203C0 47.101 47.101 0 105.203 0C163.305 0 210.406 47.101 210.406 105.203V280.533C210.406 385.667 295.636 470.895 400.773 470.895C409.421 470.895 417.935 470.319 426.277 469.202C381.423 504.763 324.695 526 263.008 526C117.753 526 0 408.251 0 263V105.203Z" fill="url(#mark)"/>
+    <path d="M286.977 119.511C286.977 53.507 340.484 0 406.489 0C472.493 0 526 53.507 526 119.511V267.545C526 333.55 472.493 387.057 406.489 387.057C340.484 387.057 286.977 333.55 286.977 267.545V119.511Z" fill="url(#secondary)"/>
+  </g>
 </svg>
