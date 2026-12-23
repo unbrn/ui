@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { DocsSidebar } from './DocsSidebar';
 import { OnThisPage } from './OnThisPage';
+import { BrandCredit } from './BrandCredit';
 import { Input } from '../../../package/components/Input/Input';
 import { Button } from '../../../package/components/Button/Button';
 import componentsMeta from '../../data/components.json';
@@ -101,6 +102,9 @@ export const DocsLayout: React.FC = () => {
 
           <div className="docs-content-area">
             <Outlet />
+            <footer className="docs-brand-credit">
+              <BrandCredit />
+            </footer>
           </div>
         </div>
 
