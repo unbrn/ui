@@ -80,7 +80,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       showCloseButton = true,
       portal = true,
       target,
-      overlayBlur = 'lg',
+      overlayBlur = 'none',
       footer,
       children,
       className,

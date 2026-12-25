@@ -4,9 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--bg-main) 75%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: rgba(0, 0, 0, 0.78);
   z-index: 10000;
   display: flex;
   justify-content: center;
@@ -24,7 +22,6 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
   animation: modalScaleIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
