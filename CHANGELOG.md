@@ -2,6 +2,11 @@
 
 All notable changes to @unbrn/ui will be documented in this file.
 
+## [2.2.6] - 2026-12-25
+### Features & Refinements
+- **Modal Backdrop Dim**: Replaced the default `20px` backdrop blur on `Modal` and `DocsSearchModal` with a solid dimmed overlay (`rgba(0, 0, 0, 0.78)`) and changed the default `overlayBlur` prop from `'lg'` to `'none'` (explicit blur values still work).
+- **Modal Shadow Removal**: Removed the `box-shadow` from `.unbrn-modal` and `.search-modal` for a cleaner, flatter appearance.
+
 ## [2.2.5] - 2026-12-16
 ### Features & Refinements
 - **Accessibility & Keyboard Navigation**: Added a `:focus-visible` baseline in `base.css`, scoped hover/active lift effects to `Button`, and improved ARIA attributes, Escape handling, and keyboard/focus management across `Accordion`, `Action`, `Checkbox`, `ColorPicker`, `Dock`, `Dropzone`, `Modal`, `Select`, `Textarea`, and `Tooltip`.
