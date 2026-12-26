@@ -244,7 +244,7 @@ export default function Example() {
           { name: 'disabled', type: 'boolean', description: 'Disable button interactions.' },
           { name: 'onClick', type: 'function', description: 'Handler for button click events.' },
           { name: 'type', type: "'button' | 'submit' | 'reset'", defaultValue: "'button'", description: 'HTML type attribute of the button.' },
-          { name: '', type: 'ReactNode', description: 'The text or element contents inside the button.' },
+          { name: 'children', type: 'ReactNode', description: 'The text or element contents inside the button.' },
           { name: 'id', type: 'string', description: 'Optional HTML ID attribute for the button.' },
           { name: 'classNames', type: 'object', description: 'Custom CSS classes for each part of the button (prefixed with button).' },
           { name: 'styles', type: 'object', description: 'Custom inline CSS styles for each part (prefixed with button).' },

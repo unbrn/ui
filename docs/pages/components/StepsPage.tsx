@@ -179,7 +179,7 @@ export default function Example() {
         title="Steps Props"
         props={[
           { name: 'items', type: 'StepItem[]', description: 'Array of step descriptor objects representing steps to render.' },
-          { name: '', type: 'ReactNode', description: 'Custom children elements to render directly if items is not provided.' },
+          { name: 'children', type: 'ReactNode', description: 'Custom children elements to render directly if items is not provided.' },
           { name: 'className', type: 'string', description: 'Custom CSS class for the root container.' },
           { name: 'style', type: 'React.CSSProperties', description: 'Custom inline CSS styles for the root container.' },
           { name: 'classNames', type: 'object', description: 'Custom CSS classes for individual sub-nodes (root, step, marker, connector, title, description).' },

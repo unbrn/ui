@@ -135,7 +135,7 @@ export default function Example() {
           { name: 'iconPosition', type: "'left' | 'right'", defaultValue: "'left'", description: 'Show the icon on the left or right side.' },
           { name: 'className', type: 'string', description: 'Custom CSS class for the root container.' },
           { name: 'style', type: 'React.CSSProperties', description: 'Custom inline CSS styles for the root container.' },
-          { name: '', type: 'ReactNode', description: 'The text content or elements inside the badge.' },
+          { name: 'children', type: 'ReactNode', description: 'The text content or elements inside the badge.' },
           { name: 'classNames', type: 'object', description: 'Custom CSS classes for each part of the badge (prefixed with badge).' },
           { name: 'styles', type: 'object', description: 'Custom inline CSS styles for each part (prefixed with badge).' },
         ]}

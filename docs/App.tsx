@@ -120,8 +120,8 @@ function AppContent({ theme, setTheme, toggleTheme }: AppContentProps) {
 
   // Dynamic head and meta tags updates for client-side routing
   useEffect(() => {
-    let title = 'Unbrn UI - Minimalist UI Crafted with Precision.';
-    let description = 'A clean, modern React component library built with vanilla CSS. Get beautiful, highly-customizable components that look great out of the box.';
+    let title = 'Unbrn UI · React Components, Refined';
+    let description = 'A clean, modern React component library built with vanilla CSS. Get beautiful, highly-customizable components and WebGL backgrounds that look great out of the box.';
     let isKnownRoute = false;
     const isHome = location.pathname === '/';
 

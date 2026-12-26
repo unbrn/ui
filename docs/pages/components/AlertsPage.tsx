@@ -159,7 +159,7 @@ export default function Example() {
           { name: 'actions', type: 'ReactNode', description: 'Buttons or links for user actions.' },
           { name: 'className', type: 'string', description: 'Custom CSS class for the root container.' },
           { name: 'style', type: 'React.CSSProperties', description: 'Custom inline CSS styles for the root container.' },
-          { name: '', type: 'ReactNode', description: 'Children elements rendered inside the alert container.' },
+          { name: 'children', type: 'ReactNode', description: 'Children elements rendered inside the alert container.' },
           { name: 'classNames', type: 'object', description: 'Custom CSS classes for each part of the alert.' },
           { name: 'styles', type: 'object', description: 'Custom inline CSS styles for each part.' },
         ]}

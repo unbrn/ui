@@ -1,3 +1,4 @@
+const ts = require('typescript');
 const fs = require('fs');
 const path = require('path');
 
@@ -43,7 +44,7 @@ function extractPageDetails(sourcePath) {
   const usageMatch = src.match(/<CodeBlock[\s\S]*?code=\{`([\s\S]*?)`\}/);
   if (usageMatch && usageMatch[1]) {
     const code = usageMatch[1].replace(/\\`/g, '`').replace(/\\\$/g, '$').trim();
-    sections.push(`<section><h2>Usage</h2><pre><code>${escapeHtml(code)}</code></pre></section>`);
+    sections.push(`<section><h2>Usage</h2><pre style="overflow-x:auto"><code>${escapeHtml(code)}</code></pre></section>`);
   }
 
   // Extract Showcase titles & descriptions
@@ -57,16 +58,32 @@ function extractPageDetails(sourcePath) {
 
   // Extract Props rows
   const propRows = [];
-  const propRegex = /\{\s*name:\s*['"`]([^'"`]+)['"`]\s*,\s*type:\s*['"`]([^'"`]+)['"`](?:\s*,\s*default:\s*['"`]([^'"`]*)['"`])?\s*,\s*description:\s*['"`]([^'"`]+)['"`]/g;
-  let match;
-  while ((match = propRegex.exec(src)) !== null) {
-    propRows.push(
-      `<tr><td><code>${escapeHtml(match[1])}</code></td><td><code>${escapeHtml(match[2])}</code></td><td><code>${escapeHtml(match[3] || '-')}</code></td><td>${escapeHtml(match[4])}</td></tr>`
-    );
+  // Parse static prop descriptions without evaluating the page or its imports.
+  const file = ts.createSourceFile('page.tsx', src, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+  function visit(node) {
+    if (ts.isObjectLiteralExpression(node)) {
+      const fields = Object.create(null);
+      for (const field of node.properties) {
+        if (!ts.isPropertyAssignment(field)) continue;
+        const value = field.initializer;
+        if (ts.isStringLiteralLike(value) || ts.isNumericLiteral(value)) {
+          fields[field.name.text] = value.text;
+        } else if (value.kind === ts.SyntaxKind.TrueKeyword || value.kind === ts.SyntaxKind.FalseKeyword) {
+          fields[field.name.text] = value.getText(file);
+        }
+      }
+      if (fields.name && fields.type && fields.description) {
+        const cells = [fields.name, fields.type, fields.defaultValue ?? fields.default ?? '-']
+          .map(text => '<td><code>' + escapeHtml(text) + '</code></td>').join('');
+        propRows.push('<tr>' + cells + '<td>' + escapeHtml(fields.description) + '</td></tr>');
+      }
+    }
+    ts.forEachChild(node, visit);
   }
+  visit(file);
   if (propRows.length > 0) {
     sections.push(
-      `<section><h2>Props</h2><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>${propRows.join('')}</tbody></table></section>`
+      `<section><h2>Props</h2><div style="overflow-x:auto"><table><thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>${propRows.join('')}</tbody></table></div></section>`
     );
   }
 
@@ -95,7 +112,7 @@ const pages = [
   {
     route: '/',
     name: 'Unbrn UI',
-    title: 'Unbrn UI - Minimalist React Component Library Crafted with Precision',
+    title: 'Unbrn UI · React Components, Refined',
     description: 'A clean, modern React component library built with vanilla CSS. Get beautiful, highly-customizable components and WebGL backgrounds that look great out of the box.',
     isHome: true,
     breadcrumbs: [{ name: 'Home', url: `${domain}/` }],
@@ -118,7 +135,7 @@ const pages = [
       { name: 'Home', url: `${domain}/` },
       { name: 'Quick Start', url: `${domain}/docs/quick-start` }
     ],
-    extraHtml: `<section><h2>Installation</h2><pre><code>npm install @unbrn/ui</code></pre><p>Import <code>@unbrn/ui/styles.css</code> at your application root and start importing tree-shakable components like <code>@unbrn/ui/Button</code> or <code>@unbrn/ui/Accordion</code>.</p></section>`
+    extraHtml: `<section><h2>Installation</h2><pre style="overflow-x:auto"><code>npm install @unbrn/ui</code></pre><p>Import <code>@unbrn/ui/styles.css</code> at your application root and start importing tree-shakable components like <code>@unbrn/ui/Button</code> or <code>@unbrn/ui/Accordion</code>.</p></section>`
   },
   {
     route: '/docs/components',
@@ -296,16 +313,17 @@ pages.forEach(p => {
 
   const fallbackBody = `
   <div id="root">
-    <main style="padding: 24px; font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 40px auto; line-height: 1.6;">
+    <main style="overflow-wrap:anywhere; padding: 24px; font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 40px auto; line-height: 1.6;">
       <h1 style="font-size: 2rem; margin-bottom: 1rem;">${safeTitle}</h1>
       <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">${safeDesc}</p>
       ${p.extraHtml || ''}
       <nav aria-label="Unbrn UI Documentation" style="font-size: 0.9rem; line-height: 1.9; margin-top: 2rem;">
         ${navLinksHtml}
       </nav>
+      <p>Unbrn UI is an open-source React library by <a href="https://unbrn.tech/">Unbrn</a>.</p>
     </main>
   </div>`;
-  customHtml = customHtml.replace('<div id="root"></div>', fallbackBody);
+  customHtml = customHtml.replace('<div id="root"></div>', () => fallbackBody);
 
   if (p.isHome) {
     fs.writeFileSync(baseHtmlPath, customHtml, 'utf-8');

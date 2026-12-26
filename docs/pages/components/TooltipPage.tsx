@@ -126,7 +126,7 @@ export default function Example() {
       <Props
         props={[
           { name: 'content', type: 'ReactNode', required: true, description: 'Display text or react node shown inside the tooltip bubble.' },
-          { name: '', type: 'ReactNode', description: 'Trigger component node that displays the tooltip when hovered or focused.' },
+          { name: 'children', type: 'ReactNode', description: 'Trigger component node that displays the tooltip when hovered or focused.' },
           { name: 'position', type: "'top' | 'bottom' | 'left' | 'right'", defaultValue: "'top'", description: 'Alignment position of the bubble relative to the children trigger.' },
           { name: 'visible', type: 'boolean', description: 'Explicitly control visibility of the tooltip (controlled mode).' },
           { name: 'accentColor', type: 'string', description: 'Custom primary accent color for active highlight styling overrides (hex, rgb, etc.).' },

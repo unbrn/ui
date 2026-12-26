@@ -244,7 +244,7 @@ export default function Example() {
         props={[
           { name: 'trigger', type: 'ReactNode', required: true, description: 'The element (e.g. Button or Avatar) that toggles the dropdown on click.' },
           { name: 'items', type: 'ActionItem[]', description: 'Array of dropdown options (label, icon, onClick, href, variant, disabled).' },
-          { name: '', type: 'ReactNode', description: 'Alternatively pass React children inside the dropdown popover overlay for custom layouts.' },
+          { name: 'children', type: 'ReactNode', description: 'Alternatively pass React children inside the dropdown popover overlay for custom layouts.' },
           { name: 'children', type: 'ReactNode', description: 'Alternative to for passing custom dropdown popover overlay content.' },
           { name: 'header', type: 'ReactNode', description: 'Optional header content rendered at the top of the dropdown, separated by a dividing line.' },
           { name: 'footer', type: 'ReactNode', description: 'Optional footer content rendered at the bottom of the dropdown, separated by a dividing line.' },
